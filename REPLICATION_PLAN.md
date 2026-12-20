@@ -54,12 +54,12 @@
 - [ ] *(Manual board test)* Confirm `PD6` is not stuck (no LCD `LTDC_B2` conflict), tare stability, and real-strike raw 24-bit peaks.
 
 ## Phase 3: `defaultTask` Game Loop & Non-blocking B1 Polling
-- [ ] Implement `GameTask_Step()` called inside `USER CODE` of `StartDefaultTask()` in `Core/Src/freertos.c` with `osDelay(10)` (never block the task). If placed in a new `.c` file, register it in **root `CMakeLists.txt`**.
-- [ ] Drain `guiToGameQueue` non-blockingly (`GUI_CMD_ARM_GO`, `GUI_CMD_DISARM`).
-- [ ] Implement non-blocking `B1_PollPressedEdge()` on `PA0` (active-high, **50 ms** press debounce + **50 ms** release debounce). On press, reset capture state and send `GAME_EVT_RESET_TURN`.
-- [ ] Read HX711 only when `isArmed && !hitAccepted && HX711_IsReady()`. On valid hit, latch `hitAccepted = 1`, `isArmed = 0`, and send `GAME_EVT_HIT`.
-- [ ] Expose `#define GAME_FAKE_HIT_TEST 0` helper path for testing GUI flow without hitting the load cell.
-- [ ] **Check:** Single firmware build passes; `StartDefaultTask()` has no blocking `while` loops waiting for B1 or HX711.
+- [x] Implement `GameTask_Step()` called inside `USER CODE` of `StartDefaultTask()` in `Core/Src/freertos.c` with `osDelay(10)` (never block the task). If placed in a new `.c` file, register it in **root `CMakeLists.txt`**.
+- [x] Drain `guiToGameQueue` non-blockingly (`GUI_CMD_ARM_GO`, `GUI_CMD_DISARM`).
+- [x] Implement non-blocking `B1_PollPressedEdge()` on `PA0` (active-high, **50 ms** press debounce + **50 ms** release debounce). On press, reset capture state and send `GAME_EVT_RESET_TURN`.
+- [x] Read HX711 only when `isArmed && !hitAccepted && HX711_IsReady()`. On valid hit, latch `hitAccepted = 1`, `isArmed = 0`, and send `GAME_EVT_HIT`.
+- [x] Expose `#define GAME_FAKE_HIT_TEST 0` helper path for testing GUI flow without hitting the load cell.
+- [x] **Check:** Single firmware build passes; `StartDefaultTask()` has no blocking `while` loops waiting for B1 or HX711.
 
 ## Phase 4: TouchGFX Model & Screen 2 State Machine
 - [ ] In `TouchGFX/gui/src/model/Model.cpp` (`#ifndef SIMULATOR`), drain `gameToGuiQueue` with timeout `0` inside `Model::tick()` and forward events to `Screen2Presenter`.
@@ -83,18 +83,20 @@
 ---
 
 ## Handoff Notes
-- **Last completed phase:** Phase 2 (HX711 Driver & Load-Cell Processing — non-blocking)
-- **Files created/modified (Phase 2):**
-  - Created `Core/Inc/hx711.h`
-  - Created `Core/Src/hx711.c`
-  - Modified `CMakeLists.txt` (added `Core/Src/hx711.c` under `target_sources`)
+- **Last completed phase:** Phase 3 (`defaultTask` Game Loop & Non-blocking B1 Polling)
+- **Files created/modified (Phase 3):**
+  - Created `Core/Inc/game_task.h`
+  - Created `Core/Src/game_task.c`
+  - Modified `Core/Src/freertos.c` (added `#include "game_task.h"`, called `GameTask_Init()` and `GameTask_Step()` with `osDelay(GAME_TASK_PERIOD_MS)` inside `USER CODE` of `StartDefaultTask()`)
+  - Modified `CMakeLists.txt` (added `Core/Src/game_task.c` under `target_sources`)
   - Updated `REPLICATION_PLAN.md`
-- **Build command(s) & result:** `cmake --build --preset Debug` — **PASS** (exit 0, 2/2 targets, zero warnings). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 84128 B / 192 KB (42.79%)`, `FLASH: 291728 B / 2 MB (13.91%)` (strictly `< 1920K`, Sector 23 free; note `hx711.c` is not yet referenced by callers so `--gc-sections` drops it until Phase 3), `SDRAM: 450 KB / 8 MB (5.49%)`.
+- **Build command(s) & result:** `cmake --build --preset Debug` — **PASS** (exit 0, 3/3 targets, zero warnings). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 84208 B / 192 KB (42.83%)`, `FLASH: 294104 B / 2 MB (14.02%)` (strictly `< 1920K`, Sector 23 free; `hx711.c` and `game_task.c` now linked), `SDRAM: 450 KB / 8 MB (5.49%)`.
 - **Pending compiler errors:** None
-- **Key `#define` / symbols added (Phase 1 & 2):**
+- **Key `#define` / symbols added (Phase 1, 2 & 3):**
   - `game_bridge.h`: `GAME_TO_GUI_QUEUE_LEN` (`8U`), `GUI_TO_GAME_QUEUE_LEN` (`4U`), `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`), `GameEvent_t` (8 bytes: `type`, `percent`, `level`, `reserved`, `rawPeak`), `extern osMessageQueueId_t gameToGuiQueueHandle`, `extern osMessageQueueId_t guiToGameQueueHandle` (guarded by `#ifndef SIMULATOR`)
   - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_MAGIC` (`0x48535431UL`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`
   - `hx711.h` / `.c`: `HX711_GAIN_128_PULSES` (`1U`), `HX711_GAIN_32_PULSES` (`2U`), `HX711_GAIN_64_PULSES` (`3U`), `HX711_DEFAULT_GAIN_PULSES`, `HX711_SCK_PULSE_US` (`1U`), `HX711_RAW_SAT_POS` (`8388607L`), `HX711_RAW_SAT_NEG` (`-8388608L`), `HX711_TARE_SAMPLES` (`10U`), `HX711_PEAK_WINDOW_MS` (`200U`), `HX711_LOCKOUT_MS` (`1000U`), `HX711_SCORE_THRESHOLD_RAW` (`75000UL`), `HX711_SCORE_FULL_SCALE_RAW` (`250000UL`), `HX711_MAX_PERCENT` (`100U`), `HX711_MAX_LEVEL` (`10U`), `HX711_HitResult_t`, `HX711_Init()`, `HX711_IsReady()`, `HX711_IsSampleValid()`, `HX711_ReadRaw()`, `HX711_StartTare()`, `HX711_TareStep()`, `HX711_IsTareDone()`, `HX711_GetTareOffset()`, `HX711_SetTareOffset()`, `HX711_ComputeAbsDelta()`, `HX711_MapDeltaToScore()`, `HX711_CaptureReset()`, `HX711_CaptureStep()`, `HX711_IsCapturing()`, `HX711_GetLastRaw()`, `HX711_GetLastDelta()`
+  - `game_task.h` / `.c`: `GAME_TASK_PERIOD_MS` (`10U`), `B1_DEBOUNCE_PRESS_MS` (`50U`), `B1_DEBOUNCE_RELEASE_MS` (`50U`), `GAME_FAKE_HIT_TEST` (`0`), `GAME_FAKE_HIT_DELAY_MS` (`300U`), `GAME_FAKE_HIT_PERCENT` (`85U`), `GAME_FAKE_HIT_LEVEL` (`8U`), `GAME_FAKE_HIT_RAW_PEAK` (`212500UL`), `GameTask_Init()`, `GameTask_Step()`, `B1_PollPressedEdge(uint32_t nowMs)`
 - **Firmware build command:** `cmake --build --preset Debug`
 - **Firmware artifact:** `build/Debug/Template.elf`
 - **Simulator build command (Phase 4 only):** `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"`
@@ -103,4 +105,4 @@
 - **CMake / Linker watch-outs:** Add new `Core/Src/*.c` files ONLY in root `CMakeLists.txt` (never `touchgfx_cmake.cmake`, which may be overwritten after regeneration). Active linker script is `STM32F429xx_FLASH.ld`. `STM32F429xx_FLASH.ld` customized: `No`.
 - **Linux simulator env note:** `build/linux/*.out` tools already have `+x`; `ruby-nokogiri`, `libsdl2-dev`, and `libsdl2-image-dev` are installed. Pass `user_cflags="-Wno-format-truncation"` (do not edit `Middlewares/` or `Makefile`).
 - **Key pins:** `HX711_DOUT` = `PD6`, `HX711_SCK` = `PD7`, `B1_BTN` = `PA0`
-- **Next phase:** Phase 3 (`defaultTask` Game Loop & Non-blocking B1 Polling)
+- **Next phase:** Phase 4 (TouchGFX Model & Screen 2 State Machine)

@@ -26,7 +26,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "game_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -143,10 +143,12 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
+  GameTask_Init();
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+    GameTask_Step();
+    osDelay(GAME_TASK_PERIOD_MS);
   }
   /* USER CODE END StartDefaultTask */
 }

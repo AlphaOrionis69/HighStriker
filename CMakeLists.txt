@@ -50,6 +50,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Src/flash_store.c
     Core/Src/hx711.c
+    Core/Src/game_task.c
 )
 
 # Add include paths
