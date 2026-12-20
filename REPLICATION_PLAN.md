@@ -39,18 +39,18 @@
 - [x] **Check:** Single firmware build passes with zero errors (and no new warnings in added files).
 
 ## Phase 2: HX711 Driver & Load-Cell Processing (Non-blocking)
-- [ ] Implement `Core/Inc/hx711.h` & `Core/Src/hx711.c`:
+- [x] Implement `Core/Inc/hx711.h` & `Core/Src/hx711.c`:
   - Enable `DWT` microsecond delay inside `HX711_Init()`.
   - Use `HX711_DOUT` (`PD6`) and `HX711_SCK` (`PD7`) macros from `Core/Inc/main.h`.
   - Provide `HX711_IsReady()` (`DOUT == GPIO_PIN_RESET`) so `defaultTask` never spins waiting.
   - Wrap each individual bit-bang `SCK` pulse in a brief critical section so preemption never exceeds `60 us`.
   - Filter open-circuit/saturation readings; tare with >= 10 valid samples.
-- [ ] Register `Core/Src/hx711.c` in **root `CMakeLists.txt`** (NOT `touchgfx_cmake.cmake`).
-- [ ] Implement impulse/peak capture (~200 ms peak window, ~1 s lockout) and linear score mapping as `#define` constants:
+- [x] Register `Core/Src/hx711.c` in **root `CMakeLists.txt`** (NOT `touchgfx_cmake.cmake`).
+- [x] Implement impulse/peak capture (~200 ms peak window, ~1 s lockout) and linear score mapping as `#define` constants:
   - Ignore forces below `75000` (30% threshold).
   - `250000` → `100%`; clamp to `0..100`.
   - `level = percent / 10` (`0..10`).
-- [ ] **Check:** Single firmware build passes cleanly.
+- [x] **Check:** Single firmware build passes cleanly.
 - [ ] *(Manual board test)* Confirm `PD6` is not stuck (no LCD `LTDC_B2` conflict), tare stability, and real-strike raw 24-bit peaks.
 
 ## Phase 3: `defaultTask` Game Loop & Non-blocking B1 Polling
@@ -83,19 +83,18 @@
 ---
 
 ## Handoff Notes
-- **Last completed phase:** Phase 1 (Contract, Queues & High-Score Flash)
-- **Files created/modified (Phase 1):**
-  - Created `Core/Inc/game_bridge.h` (not yet `#include`d by any compiled `.c`/`.cpp` unit; will be compiled in Phases 3 & 4)
-  - Created `Core/Inc/flash_store.h`
-  - Created `Core/Src/flash_store.c`
-  - Modified `CMakeLists.txt` (added `Core/Src/flash_store.c` under `target_sources`)
+- **Last completed phase:** Phase 2 (HX711 Driver & Load-Cell Processing — non-blocking)
+- **Files created/modified (Phase 2):**
+  - Created `Core/Inc/hx711.h`
+  - Created `Core/Src/hx711.c`
+  - Modified `CMakeLists.txt` (added `Core/Src/hx711.c` under `target_sources`)
   - Updated `REPLICATION_PLAN.md`
-  - Verified unmodified: `Core/Src/freertos.c` (`defaultTask_attributes.stack_size = 512 * 4` = `2048`, `gameToGuiQueueHandle` len 8 × 8 B, `guiToGameQueueHandle` len 4 × 1 B) and `STM32F429xx_FLASH.ld`
-- **Build command(s) & result:** `cmake --build --preset Debug` — **PASS** (exit 0, 100/100 targets, zero warnings). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 84128 B / 192 KB (42.79%)`, `FLASH: 291728 B / 2 MB (13.91%)` (strictly `< 1920K`, Sector 23 free), `SDRAM: 450 KB / 8 MB (5.49%)`.
+- **Build command(s) & result:** `cmake --build --preset Debug` — **PASS** (exit 0, 2/2 targets, zero warnings). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 84128 B / 192 KB (42.79%)`, `FLASH: 291728 B / 2 MB (13.91%)` (strictly `< 1920K`, Sector 23 free; note `hx711.c` is not yet referenced by callers so `--gc-sections` drops it until Phase 3), `SDRAM: 450 KB / 8 MB (5.49%)`.
 - **Pending compiler errors:** None
-- **Key `#define` / symbols added (Phase 1):**
+- **Key `#define` / symbols added (Phase 1 & 2):**
   - `game_bridge.h`: `GAME_TO_GUI_QUEUE_LEN` (`8U`), `GUI_TO_GAME_QUEUE_LEN` (`4U`), `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`), `GameEvent_t` (8 bytes: `type`, `percent`, `level`, `reserved`, `rawPeak`), `extern osMessageQueueId_t gameToGuiQueueHandle`, `extern osMessageQueueId_t guiToGameQueueHandle` (guarded by `#ifndef SIMULATOR`)
-  - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_MAGIC` (`0x48535431UL`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)` (stores magic + `uint16_t highScore` + `uint16_t invertedScore` in Bank 2, Sector 23)
+  - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_MAGIC` (`0x48535431UL`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`
+  - `hx711.h` / `.c`: `HX711_GAIN_128_PULSES` (`1U`), `HX711_GAIN_32_PULSES` (`2U`), `HX711_GAIN_64_PULSES` (`3U`), `HX711_DEFAULT_GAIN_PULSES`, `HX711_SCK_PULSE_US` (`1U`), `HX711_RAW_SAT_POS` (`8388607L`), `HX711_RAW_SAT_NEG` (`-8388608L`), `HX711_TARE_SAMPLES` (`10U`), `HX711_PEAK_WINDOW_MS` (`200U`), `HX711_LOCKOUT_MS` (`1000U`), `HX711_SCORE_THRESHOLD_RAW` (`75000UL`), `HX711_SCORE_FULL_SCALE_RAW` (`250000UL`), `HX711_MAX_PERCENT` (`100U`), `HX711_MAX_LEVEL` (`10U`), `HX711_HitResult_t`, `HX711_Init()`, `HX711_IsReady()`, `HX711_IsSampleValid()`, `HX711_ReadRaw()`, `HX711_StartTare()`, `HX711_TareStep()`, `HX711_IsTareDone()`, `HX711_GetTareOffset()`, `HX711_SetTareOffset()`, `HX711_ComputeAbsDelta()`, `HX711_MapDeltaToScore()`, `HX711_CaptureReset()`, `HX711_CaptureStep()`, `HX711_IsCapturing()`, `HX711_GetLastRaw()`, `HX711_GetLastDelta()`
 - **Firmware build command:** `cmake --build --preset Debug`
 - **Firmware artifact:** `build/Debug/Template.elf`
 - **Simulator build command (Phase 4 only):** `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"`
@@ -104,4 +103,4 @@
 - **CMake / Linker watch-outs:** Add new `Core/Src/*.c` files ONLY in root `CMakeLists.txt` (never `touchgfx_cmake.cmake`, which may be overwritten after regeneration). Active linker script is `STM32F429xx_FLASH.ld`. `STM32F429xx_FLASH.ld` customized: `No`.
 - **Linux simulator env note:** `build/linux/*.out` tools already have `+x`; `ruby-nokogiri`, `libsdl2-dev`, and `libsdl2-image-dev` are installed. Pass `user_cflags="-Wno-format-truncation"` (do not edit `Middlewares/` or `Makefile`).
 - **Key pins:** `HX711_DOUT` = `PD6`, `HX711_SCK` = `PD7`, `B1_BTN` = `PA0`
-- **Next phase:** Phase 2 (HX711 Driver & Load-Cell Processing)
+- **Next phase:** Phase 3 (`defaultTask` Game Loop & Non-blocking B1 Polling)
