@@ -30,13 +30,13 @@
 ---
 
 ## Phase 1: Contract, Queues & High-Score Flash
-- [ ] Verify `defaultTask_attributes.stack_size` in `Core/Src/freertos.c` resolves to `2048` bytes (`512 * 4` or `2048`). Report if mismatch instead of editing `Template.ioc`.
-- [ ] Create `Core/Inc/game_bridge.h` with `extern "C"` guards, `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), fixed-size `GameEvent_t` (8 bytes), and `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`).
-- [ ] Verify or initialize `gameToGuiQueue` (len 8, item `sizeof(GameEvent_t)`) and `guiToGameQueue` (len 4, item `sizeof(uint8_t)`) inside `USER CODE RTOS_QUEUES` in `Core/Src/freertos.c` before tasks start (`CMSIS_V2` `osMessageQueueNew`).
-- [ ] Implement `Core/Inc/flash_store.h` & `Core/Src/flash_store.c` using **Bank 2, Sector 23** (`0x081E0000`, 128 KB) with a magic key + `uint16_t` high score (`0..100`). Return `0` if invalid/erased.
-- [ ] Register `Core/Src/flash_store.c` in **root `CMakeLists.txt`** (NOT `touchgfx_cmake.cmake`).
-- [ ] Verify active Linux linker script **`STM32F429xx_FLASH.ld`** (NOT uppercase `STM32F429XX_FLASH.ld`) and confirm `FLASH` usage stays strictly below `1920K` (leave Sector 23 free). If you modify `STM32F429xx_FLASH.ld`, flag it in `## Handoff Notes` so it is not silently overwritten during manual post-regeneration syncing.
-- [ ] **Check:** Single firmware build passes with zero errors (and no new warnings in added files).
+- [x] Verify `defaultTask_attributes.stack_size` in `Core/Src/freertos.c` resolves to `2048` bytes (`512 * 4` or `2048`). Report if mismatch instead of editing `Template.ioc`.
+- [x] Create `Core/Inc/game_bridge.h` with `extern "C"` guards, `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), fixed-size `GameEvent_t` (8 bytes), and `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`).
+- [x] Verify or initialize `gameToGuiQueue` (len 8, item `sizeof(GameEvent_t)`) and `guiToGameQueue` (len 4, item `sizeof(uint8_t)`) inside `USER CODE RTOS_QUEUES` in `Core/Src/freertos.c` before tasks start (`CMSIS_V2` `osMessageQueueNew`).
+- [x] Implement `Core/Inc/flash_store.h` & `Core/Src/flash_store.c` using **Bank 2, Sector 23** (`0x081E0000`, 128 KB) with a magic key + `uint16_t` high score (`0..100`). Return `0` if invalid/erased.
+- [x] Register `Core/Src/flash_store.c` in **root `CMakeLists.txt`** (NOT `touchgfx_cmake.cmake`).
+- [x] Verify active Linux linker script **`STM32F429xx_FLASH.ld`** (NOT uppercase `STM32F429XX_FLASH.ld`) and confirm `FLASH` usage stays strictly below `1920K` (leave Sector 23 free). If you modify `STM32F429xx_FLASH.ld`, flag it in `## Handoff Notes` so it is not silently overwritten during manual post-regeneration syncing.
+- [x] **Check:** Single firmware build passes with zero errors (and no new warnings in added files).
 
 ## Phase 2: HX711 Driver & Load-Cell Processing (Non-blocking)
 - [ ] Implement `Core/Inc/hx711.h` & `Core/Src/hx711.c`:
@@ -83,7 +83,19 @@
 ---
 
 ## Handoff Notes
-- **Last completed phase:** None (base template verified on board; Linux simulator builds, renders `Screen1`, and `startButton` switches to `Screen2`)
+- **Last completed phase:** Phase 1 (Contract, Queues & High-Score Flash)
+- **Files created/modified (Phase 1):**
+  - Created `Core/Inc/game_bridge.h` (not yet `#include`d by any compiled `.c`/`.cpp` unit; will be compiled in Phases 3 & 4)
+  - Created `Core/Inc/flash_store.h`
+  - Created `Core/Src/flash_store.c`
+  - Modified `CMakeLists.txt` (added `Core/Src/flash_store.c` under `target_sources`)
+  - Updated `REPLICATION_PLAN.md`
+  - Verified unmodified: `Core/Src/freertos.c` (`defaultTask_attributes.stack_size = 512 * 4` = `2048`, `gameToGuiQueueHandle` len 8 × 8 B, `guiToGameQueueHandle` len 4 × 1 B) and `STM32F429xx_FLASH.ld`
+- **Build command(s) & result:** `cmake --build --preset Debug` — **PASS** (exit 0, 100/100 targets, zero warnings). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 84128 B / 192 KB (42.79%)`, `FLASH: 291728 B / 2 MB (13.91%)` (strictly `< 1920K`, Sector 23 free), `SDRAM: 450 KB / 8 MB (5.49%)`.
+- **Pending compiler errors:** None
+- **Key `#define` / symbols added (Phase 1):**
+  - `game_bridge.h`: `GAME_TO_GUI_QUEUE_LEN` (`8U`), `GUI_TO_GAME_QUEUE_LEN` (`4U`), `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`), `GameEvent_t` (8 bytes: `type`, `percent`, `level`, `reserved`, `rawPeak`), `extern osMessageQueueId_t gameToGuiQueueHandle`, `extern osMessageQueueId_t guiToGameQueueHandle` (guarded by `#ifndef SIMULATOR`)
+  - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_MAGIC` (`0x48535431UL`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)` (stores magic + `uint16_t highScore` + `uint16_t invertedScore` in Bank 2, Sector 23)
 - **Firmware build command:** `cmake --build --preset Debug`
 - **Firmware artifact:** `build/Debug/Template.elf`
 - **Simulator build command (Phase 4 only):** `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"`
@@ -92,4 +104,4 @@
 - **CMake / Linker watch-outs:** Add new `Core/Src/*.c` files ONLY in root `CMakeLists.txt` (never `touchgfx_cmake.cmake`, which may be overwritten after regeneration). Active linker script is `STM32F429xx_FLASH.ld`. `STM32F429xx_FLASH.ld` customized: `No`.
 - **Linux simulator env note:** `build/linux/*.out` tools already have `+x`; `ruby-nokogiri`, `libsdl2-dev`, and `libsdl2-image-dev` are installed. Pass `user_cflags="-Wno-format-truncation"` (do not edit `Middlewares/` or `Makefile`).
 - **Key pins:** `HX711_DOUT` = `PD6`, `HX711_SCK` = `PD7`, `B1_BTN` = `PA0`
-- **Next phase:** Phase 1
+- **Next phase:** Phase 2 (HX711 Driver & Load-Cell Processing)
