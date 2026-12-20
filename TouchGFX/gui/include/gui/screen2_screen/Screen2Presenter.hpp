@@ -27,6 +27,15 @@ public:
 
     virtual ~Screen2Presenter() {}
 
+    virtual void onGameHit(uint8_t percent, uint8_t level, uint32_t rawPeak);
+    virtual void onGameResetTurn();
+    virtual void onGameHighScore(uint16_t highScore);
+
+    void armGo();
+    void disarm();
+    uint16_t getHighScore();
+    bool commitHighScore(uint16_t score);
+
 private:
     Screen2Presenter();
 
