@@ -1,0 +1,52 @@
+# CubeMX metadata cache
+.mxproject
+backup_*.ioc
+
+# CMake / Ninja build output (covers Template.elf, .map, compile_commands.json, cmake/ etc.)
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+
+# TouchGFX build outputs & caches (keep generated/, simulator/, config/, target.config tracked)
+TouchGFX/*_backup.touchgfx
+TouchGFX/build/
+TouchGFX/generated/texts/cache/
+TouchGFX/generated/fonts/cache/
+TouchGFX/generated/videos/obj/
+TouchGFX/generated/videos/bin/
+TouchGFX/assets/images/__generated/
+Middlewares/ST/touchgfx_components/
+Middlewares/ST/touchgfx_backup*/
+
+# Stray compiled/linker artifacts (do NOT ignore *.out globally)
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# Other IDEs (keep base configs or ignore their build/temp outputs)
+EWARM/settings/
+EWARM/Template/
+EWARM/*.dep
+EWARM/*.ewt
+EWARM/*.ipcf
+EWARM/*.custom_argvars
+STM32CubeIDE/.settings/
+STM32CubeIDE/Debug/
+STM32CubeIDE/Release/
+MDK-ARM/RTE/
+MDK-ARM/Template/
+MDK-ARM/DebugConfig/
+MDK-ARM/*.lst
+MDK-ARM/*.out
+MDK-ARM/*vguix.*
+
+# OS & editor temp files
+.DS_Store
+*.swp
+*~
