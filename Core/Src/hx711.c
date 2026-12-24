@@ -216,20 +216,16 @@ uint32_t HX711_ComputeAbsDelta(int32_t raw)
   return (uint32_t)diff;
 }
 
-bool HX711_MapDeltaToScore(uint32_t rawDelta, uint8_t *outPercent, uint8_t *outLevel)
+bool HX711_MapDeltaToScore(uint32_t rawDelta, uint8_t *outPercent)
 {
   uint8_t percent;
-  uint8_t level;
 
-  if (rawDelta < HX711_SCORE_THRESHOLD_RAW)
+  if ((rawDelta < HX711_SCORE_THRESHOLD_RAW) ||
+      (HX711_SCORE_FULL_SCALE_RAW <= HX711_SCORE_THRESHOLD_RAW))
   {
     if (outPercent != NULL)
     {
       *outPercent = 0U;
-    }
-    if (outLevel != NULL)
-    {
-      *outLevel = 0U;
     }
     return false;
   }
@@ -240,24 +236,26 @@ bool HX711_MapDeltaToScore(uint32_t rawDelta, uint8_t *outPercent, uint8_t *outL
   }
   else
   {
-    uint64_t scaled = ((uint64_t)rawDelta * (uint64_t)HX711_MAX_PERCENT) /
-                      (uint64_t)HX711_SCORE_FULL_SCALE_RAW;
-    percent = (scaled > HX711_MAX_PERCENT) ? HX711_MAX_PERCENT : (uint8_t)scaled;
-  }
-
-  level = (uint8_t)(percent / 10U);
-  if (level > HX711_MAX_LEVEL)
-  {
-    level = HX711_MAX_LEVEL;
+    uint64_t scaled = ((uint64_t)(rawDelta - HX711_SCORE_THRESHOLD_RAW) *
+                       (uint64_t)HX711_MAX_PERCENT) /
+                      (uint64_t)(HX711_SCORE_FULL_SCALE_RAW - HX711_SCORE_THRESHOLD_RAW);
+    if (scaled == 0U)
+    {
+      percent = 1U;
+    }
+    else if (scaled > HX711_MAX_PERCENT)
+    {
+      percent = HX711_MAX_PERCENT;
+    }
+    else
+    {
+      percent = (uint8_t)scaled;
+    }
   }
 
   if (outPercent != NULL)
   {
     *outPercent = percent;
-  }
-  if (outLevel != NULL)
-  {
-    *outLevel = level;
   }
 
   return true;
@@ -312,14 +310,12 @@ bool HX711_CaptureStep(uint32_t nowMs, HX711_HitResult_t *outHit)
       ((nowMs - s_windowStartTick) >= HX711_PEAK_WINDOW_MS))
   {
     uint8_t percent = 0U;
-    uint8_t level = 0U;
-    bool valid = HX711_MapDeltaToScore(s_peakDelta, &percent, &level);
+    bool valid = HX711_MapDeltaToScore(s_peakDelta, &percent);
 
     if (valid && (outHit != NULL))
     {
       outHit->rawPeak = s_peakDelta;
       outHit->percent = percent;
-      outHit->level = level;
     }
 
     s_lockoutStartTick = nowMs;

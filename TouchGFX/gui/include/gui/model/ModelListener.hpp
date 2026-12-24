@@ -16,7 +16,7 @@ public:
         model = m;
     }
 
-    virtual void onGameHit(uint8_t percent, uint8_t level, uint32_t rawPeak) {}
+    virtual void onGameHit(uint8_t percent, uint32_t rawPeak) {}
     virtual void onGameResetTurn() {}
     virtual void onGameHighScore(uint16_t highScore) {}
 protected:

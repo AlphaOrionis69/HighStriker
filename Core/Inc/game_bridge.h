@@ -31,8 +31,7 @@ typedef struct
 {
   uint8_t type;       /* GameEventType_t */
   uint8_t percent;    /* Score percentage (0..100) */
-  uint8_t level;      /* Bar level (0..10) */
-  uint8_t reserved;   /* Reserved for alignment / future use */
+  uint16_t reserved;  /* Reserved for alignment / future use */
   uint32_t rawPeak;   /* Raw peak delta from HX711 */
 } GameEvent_t;
 

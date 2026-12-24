@@ -18,10 +18,10 @@ void Screen2Presenter::deactivate()
     model->sendDisarm();
 }
 
-void Screen2Presenter::onGameHit(uint8_t percent, uint8_t level, uint32_t rawPeak)
+void Screen2Presenter::onGameHit(uint8_t percent, uint32_t rawPeak)
 {
     (void)rawPeak;
-    view.onGameHit(percent, level);
+    view.onGameHit(percent);
 }
 
 void Screen2Presenter::onGameResetTurn()
@@ -52,4 +52,9 @@ uint16_t Screen2Presenter::getHighScore()
 bool Screen2Presenter::commitHighScore(uint16_t score)
 {
     return model->saveHighScoreIfHigher(score);
+}
+
+bool Screen2Presenter::resetHighScore()
+{
+    return model->resetHighScore();
 }

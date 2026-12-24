@@ -20,6 +20,7 @@ public:
     void sendArmGo();
     uint16_t getHighScore();
     bool saveHighScoreIfHigher(uint16_t score);
+    bool resetHighScore();
 
 protected:
     ModelListener* modelListener;

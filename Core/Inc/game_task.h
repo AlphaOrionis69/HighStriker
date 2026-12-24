@@ -19,7 +19,6 @@ extern "C" {
 
 #define GAME_FAKE_HIT_DELAY_MS  300U
 #define GAME_FAKE_HIT_PERCENT   85U
-#define GAME_FAKE_HIT_LEVEL     8U
 #define GAME_FAKE_HIT_RAW_PEAK  212500UL
 
 void GameTask_Init(void);

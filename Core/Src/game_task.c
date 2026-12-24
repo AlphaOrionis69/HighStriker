@@ -17,7 +17,6 @@ static uint32_t s_fakeArmedStartMs = 0U;
 
 static void GameTask_SendEvent(GameEventType_t type,
                                uint8_t percent,
-                               uint8_t level,
                                uint32_t rawPeak)
 {
   GameEvent_t evt;
@@ -29,7 +28,6 @@ static void GameTask_SendEvent(GameEventType_t type,
 
   evt.type = (uint8_t)type;
   evt.percent = percent;
-  evt.level = level;
   evt.reserved = 0U;
   evt.rawPeak = rawPeak;
 
@@ -124,7 +122,7 @@ void GameTask_Step(void)
   if (B1_PollPressedEdge(nowMs))
   {
     HX711_CaptureReset();
-    GameTask_SendEvent(GAME_EVT_RESET_TURN, 0U, 0U, 0U);
+    GameTask_SendEvent(GAME_EVT_RESET_TURN, 0U, 0U);
   }
 
 #if GAME_FAKE_HIT_TEST
@@ -136,7 +134,6 @@ void GameTask_Step(void)
       s_isArmed = false;
       GameTask_SendEvent(GAME_EVT_HIT,
                          GAME_FAKE_HIT_PERCENT,
-                         GAME_FAKE_HIT_LEVEL,
                          GAME_FAKE_HIT_RAW_PEAK);
     }
   }
@@ -155,7 +152,7 @@ void GameTask_Step(void)
     {
       s_hitAccepted = true;
       s_isArmed = false;
-      GameTask_SendEvent(GAME_EVT_HIT, hit.percent, hit.level, hit.rawPeak);
+      GameTask_SendEvent(GAME_EVT_HIT, hit.percent, hit.rawPeak);
     }
   }
 #endif

@@ -1,5 +1,6 @@
 #include <gui/screen2_screen/Screen2View.hpp>
 #include <texts/TextKeysAndLanguages.hpp>
+#include <touchgfx/Color.hpp>
 #include <touchgfx/TypedText.hpp>
 #include <touchgfx/Unicode.hpp>
 
@@ -7,27 +8,31 @@ Screen2View::Screen2View()
     : state(STATE_IDLE),
       stateTicks(0U),
       animTicks(0U),
-      currentLevel(0U),
-      targetLevel(0U),
-      hitPercent(0U)
+      currentPercent(0U),
+      targetPercent(0U)
 {
+    scoreTextBuffer[0] = 0;
+    highScoreTextBuffer[0] = 0;
 }
 
 void Screen2View::setupScreen()
 {
     Screen2ViewBase::setupScreen();
 
+    scoreText.setWildcard(scoreTextBuffer);
+    highScoreText.setWildcard(highScoreTextBuffer);
+
     state = STATE_IDLE;
     stateTicks = 0U;
     animTicks = 0U;
-    currentLevel = 0U;
-    targetLevel = 0U;
-    hitPercent = 0U;
+    currentPercent = 0U;
+    targetPercent = 0U;
 
-    updateBarLevel(0U);
+    updateBarPercent(0U);
     updateScoreText(0U);
     updateHighScoreText(presenter->getHighScore());
-    setStatusText(T_STATUS_IDLE);
+    setPromptText(T_PROMPT_PRESS_B1);
+    hideStatusText();
 }
 
 void Screen2View::tearDownScreen()
@@ -52,7 +57,8 @@ void Screen2View::handleTickEvent()
         {
             state = STATE_SET;
             stateTicks = 0U;
-            setStatusText(T_STATUS_SET);
+            setPromptText(T_PROMPT_SET);
+            hideStatusText();
         }
         break;
 
@@ -62,7 +68,8 @@ void Screen2View::handleTickEvent()
         {
             state = STATE_GO;
             stateTicks = 0U;
-            setStatusText(T_STATUS_GO);
+            setPromptText(T_PROMPT_GO);
+            hideStatusText();
             presenter->armGo();
         }
         break;
@@ -72,13 +79,15 @@ void Screen2View::handleTickEvent()
         if (animTicks >= BAR_STEP_TICKS)
         {
             animTicks = 0U;
-            if (currentLevel < targetLevel)
+            if (currentPercent < targetPercent)
             {
-                currentLevel++;
-                updateBarLevel(currentLevel);
-                updateInterpolatedScore();
+                const uint8_t remaining = static_cast<uint8_t>(targetPercent - currentPercent);
+                currentPercent = static_cast<uint8_t>(
+                    currentPercent + ((remaining < BAR_PERCENT_STEP) ? remaining : BAR_PERCENT_STEP));
+                updateBarPercent(currentPercent);
+                updateScoreText(currentPercent);
             }
-            if (currentLevel >= targetLevel)
+            if (currentPercent >= targetPercent)
             {
                 state = STATE_HOLD;
                 animTicks = 0U;
@@ -100,12 +109,14 @@ void Screen2View::handleTickEvent()
         if (animTicks >= BAR_STEP_TICKS)
         {
             animTicks = 0U;
-            if (currentLevel > 0U)
+            if (currentPercent > 0U)
             {
-                currentLevel--;
-                updateBarLevel(currentLevel);
+                currentPercent = (currentPercent > BAR_PERCENT_STEP)
+                                     ? static_cast<uint8_t>(currentPercent - BAR_PERCENT_STEP)
+                                     : 0U;
+                updateBarPercent(currentPercent);
             }
-            if (currentLevel == 0U)
+            if (currentPercent == 0U)
             {
                 enterResultState();
             }
@@ -116,7 +127,22 @@ void Screen2View::handleTickEvent()
         state = STATE_IDLE;
         stateTicks = 0U;
         animTicks = 0U;
+        setPromptText(T_PROMPT_PRESS_B1);
+        hideStatusText();
         break;
+    }
+}
+
+void Screen2View::onResetHighScoreClicked()
+{
+    if ((state != STATE_IDLE) && (state != STATE_RESULT))
+    {
+        return;
+    }
+
+    if (presenter->resetHighScore())
+    {
+        updateHighScoreText(0U);
     }
 }
 
@@ -127,21 +153,21 @@ void Screen2View::onGameResetTurn()
         return;
     }
 
-    hitPercent = 0U;
-    targetLevel = 0U;
-    currentLevel = 0U;
+    targetPercent = 0U;
+    currentPercent = 0U;
     stateTicks = 0U;
     animTicks = 0U;
 
     presenter->disarm();
-    updateBarLevel(0U);
+    updateBarPercent(0U);
     updateScoreText(0U);
 
     state = STATE_READY;
-    setStatusText(T_STATUS_READY);
+    hideStatusText();
+    setPromptText(T_PROMPT_READY);
 }
 
-void Screen2View::onGameHit(uint8_t percent, uint8_t level)
+void Screen2View::onGameHit(uint8_t percent)
 {
     if (state != STATE_GO)
     {
@@ -152,20 +178,18 @@ void Screen2View::onGameHit(uint8_t percent, uint8_t level)
     {
         percent = MAX_PERCENT;
     }
-    if (level > MAX_LEVEL)
-    {
-        level = MAX_LEVEL;
-    }
 
-    hitPercent = percent;
-    targetLevel = level;
-    currentLevel = 0U;
+    targetPercent = percent;
+    currentPercent = 0U;
     animTicks = 0U;
 
-    if (targetLevel == 0U)
+    hidePromptText();
+    hideStatusText();
+
+    if (targetPercent == 0U)
     {
-        updateBarLevel(0U);
-        updateScoreText(hitPercent);
+        updateBarPercent(0U);
+        updateScoreText(0U);
         state = STATE_HOLD;
     }
     else
@@ -183,27 +207,57 @@ void Screen2View::setHighScore(uint16_t score)
     updateHighScoreText(score);
 }
 
-void Screen2View::setStatusText(uint16_t typedTextId)
+void Screen2View::setPromptText(uint16_t typedTextId)
+{
+    /* Never call resizeToCurrentText() so designer centering is preserved. */
+    promptText.setTypedText(touchgfx::TypedText(typedTextId));
+    promptText.setVisible(true);
+    promptText.invalidate();
+}
+
+void Screen2View::hidePromptText()
+{
+    promptText.invalidate();
+    promptText.setVisible(false);
+}
+
+void Screen2View::setStatusResult(uint16_t typedTextId, touchgfx::colortype color)
 {
     /* Never call resizeToCurrentText() so designer centering is preserved. */
     statusText.setTypedText(touchgfx::TypedText(typedTextId));
+    statusText.setColor(color);
+    statusText.setVisible(true);
     statusText.invalidate();
 }
 
-void Screen2View::updateBarLevel(uint8_t level)
+void Screen2View::hideStatusText()
 {
-    if (level > MAX_LEVEL)
+    statusText.invalidate();
+    statusText.setVisible(false);
+}
+
+void Screen2View::updateBarPercent(uint8_t percent)
+{
+    if (percent > MAX_PERCENT)
     {
-        level = MAX_LEVEL;
+        percent = MAX_PERCENT;
     }
 
-    const int16_t trackW = barTrack.getWidth();
-    const int16_t trackH = barTrack.getHeight();
-    const int16_t newH = static_cast<int16_t>((static_cast<int32_t>(level) * trackH) / MAX_LEVEL);
+    const int16_t barW = barContainer.getWidth();
+    const int16_t barH = barContainer.getHeight();
+    int16_t fillH = static_cast<int16_t>(
+        (static_cast<uint32_t>(percent) * static_cast<uint32_t>(barH)) / MAX_PERCENT);
+    if (fillH < 0)
+    {
+        fillH = 0;
+    }
+    else if (fillH > barH)
+    {
+        fillH = barH;
+    }
 
-    barFill.invalidate();
-    barFill.setPosition(0, static_cast<int16_t>(trackH - newH), trackW, newH);
-    barFill.invalidate();
+    barFill.setPosition(0, static_cast<int16_t>(barH - fillH), barW, fillH);
+    barContainer.invalidate();
 }
 
 void Screen2View::updateScoreText(uint16_t percent)
@@ -213,7 +267,7 @@ void Screen2View::updateScoreText(uint16_t percent)
         percent = MAX_PERCENT;
     }
 
-    Unicode::snprintf(scoreTextBuffer, SCORETEXT_SIZE, "%u", static_cast<unsigned int>(percent));
+    Unicode::snprintf(scoreTextBuffer, SCORE_BUFFER_SIZE, "%u", static_cast<unsigned int>(percent));
     scoreText.invalidate();
 }
 
@@ -224,21 +278,8 @@ void Screen2View::updateHighScoreText(uint16_t score)
         score = MAX_PERCENT;
     }
 
-    Unicode::snprintf(highScoreTextBuffer, HIGHSCORETEXT_SIZE, "%u", static_cast<unsigned int>(score));
+    Unicode::snprintf(highScoreTextBuffer, HIGH_SCORE_BUFFER_SIZE, "%u", static_cast<unsigned int>(score));
     highScoreText.invalidate();
-}
-
-void Screen2View::updateInterpolatedScore()
-{
-    uint16_t displayPercent = 0U;
-
-    if (targetLevel > 0U)
-    {
-        displayPercent = static_cast<uint16_t>(
-            (static_cast<uint16_t>(hitPercent) * currentLevel) / targetLevel);
-    }
-
-    updateScoreText(displayPercent);
 }
 
 void Screen2View::enterResultState()
@@ -247,23 +288,24 @@ void Screen2View::enterResultState()
     stateTicks = 0U;
     animTicks = 0U;
 
-    updateScoreText(hitPercent);
+    updateScoreText(targetPercent);
+    setPromptText(T_PROMPT_PRESS_B1);
 
-    if (hitPercent < SCORE_GREAT_THRESHOLD)
+    if (targetPercent < SCORE_GREAT_THRESHOLD)
     {
-        setStatusText(T_STATUS_BAD);
+        setStatusResult(T_STATUS_BAD, touchgfx::Color::getColorFromRGB(0xE0, 0x6C, 0x75));
     }
-    else if (hitPercent < SCORE_EXCELLENT_THRESHOLD)
+    else if (targetPercent < SCORE_EXCELLENT_THRESHOLD)
     {
-        setStatusText(T_STATUS_GREAT);
+        setStatusResult(T_STATUS_GREAT, touchgfx::Color::getColorFromRGB(0x38, 0xBD, 0xF8));
     }
     else
     {
-        setStatusText(T_STATUS_EXCELLENT);
+        setStatusResult(T_STATUS_EXCELLENT, touchgfx::Color::getColorFromRGB(0xF2, 0xC1, 0x4E));
     }
 
-    if (presenter->commitHighScore(hitPercent))
+    if (presenter->commitHighScore(targetPercent))
     {
-        updateHighScoreText(hitPercent);
+        updateHighScoreText(targetPercent);
     }
 }

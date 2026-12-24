@@ -51,7 +51,7 @@ void Model::tick()
         {
             if (modelListener != 0)
             {
-                modelListener->onGameHit(evt.percent, evt.level, evt.rawPeak);
+                modelListener->onGameHit(evt.percent, evt.rawPeak);
             }
         }
         else if (evt.type == static_cast<uint8_t>(GAME_EVT_RESET_TURN))
@@ -129,5 +129,19 @@ bool Model::saveHighScoreIfHigher(uint16_t score)
 #endif
 
     highScore = score;
+    return true;
+}
+
+bool Model::resetHighScore()
+{
+#ifndef SIMULATOR
+    if (!FlashStore_SaveHighScore(0U))
+    {
+        return false;
+    }
+#endif
+
+    highScore = 0U;
+    highScoreLoaded = true;
     return true;
 }
