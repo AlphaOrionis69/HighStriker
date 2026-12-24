@@ -16,14 +16,22 @@ struct Typography
     static const touchgfx::FontId DEFAULT = 0;
     static const touchgfx::FontId LARGE = 1;
     static const touchgfx::FontId SMALL = 2;
+    static const touchgfx::FontId HEADING18 = 3;
+    static const touchgfx::FontId HEADING14 = 4;
+    static const touchgfx::FontId HEADING24 = 5;
+    static const touchgfx::FontId HEADING28 = 6;
 };
 
 struct TypographyFontIndex
 {
-    static const touchgfx::FontId DEFAULT = 0; // arial_20_4bpp
-    static const touchgfx::FontId LARGE = 1;   // arial_40_4bpp
-    static const touchgfx::FontId SMALL = 2;   // arial_10_4bpp
-    static const uint16_t NUMBER_OF_FONTS = 3;
+    static const touchgfx::FontId DEFAULT = 0;   // arial_20_4bpp
+    static const touchgfx::FontId LARGE = 1;     // arial_40_4bpp
+    static const touchgfx::FontId SMALL = 2;     // arial_10_4bpp
+    static const touchgfx::FontId HEADING18 = 3; // arialbd_18_4bpp
+    static const touchgfx::FontId HEADING14 = 4; // arialbd_14_4bpp
+    static const touchgfx::FontId HEADING24 = 5; // Arialbd_TTF_24_4bpp
+    static const touchgfx::FontId HEADING28 = 6; // arialbd_28_4bpp
+    static const uint16_t NUMBER_OF_FONTS = 7;
 };
 
 class ApplicationFontProvider : public touchgfx::FontProvider

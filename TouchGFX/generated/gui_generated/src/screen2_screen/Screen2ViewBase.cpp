@@ -3,50 +3,158 @@
 /*********************************************************************************/
 #include <gui_generated/screen2_screen/Screen2ViewBase.hpp>
 #include <touchgfx/Color.hpp>
+#include <images/BitmapDatabase.hpp>
 #include <texts/TextKeysAndLanguages.hpp>
 
-Screen2ViewBase::Screen2ViewBase()
+Screen2ViewBase::Screen2ViewBase() :
+    flexButtonCallback(this, &Screen2ViewBase::flexButtonCallbackHandler)
 {
     __background.setPosition(0, 0, 240, 320);
     __background.setColor(touchgfx::Color::getColorFromRGB(0, 0, 0));
     add(__background);
 
-    bgScreen2.setPosition(0, 0, 240, 320);
-    bgScreen2.setColor(touchgfx::Color::getColorFromRGB(26, 86, 89));
-    add(bgScreen2);
+    bgBox.setPosition(0, 0, 240, 320);
+    bgBox.setColor(touchgfx::Color::getColorFromRGB(13, 31, 45));
+    add(bgBox);
 
-    barContainer.setPosition(95, 120, 50, 180);
-    barTrack.setPosition(0, 0, 50, 180);
-    barTrack.setColor(touchgfx::Color::getColorFromRGB(46, 175, 255));
-    barContainer.add(barTrack);
+    headerBg.setPosition(0, 0, 240, 46);
+    headerBg.setColor(touchgfx::Color::getColorFromRGB(21, 46, 63));
+    add(headerBg);
 
-    barFill.setPosition(0, 180, 50, 0);
-    barFill.setColor(touchgfx::Color::getColorFromRGB(91, 255, 79));
+    headerLine.setPosition(0, 46, 240, 2);
+    headerLine.setColor(touchgfx::Color::getColorFromRGB(42, 77, 99));
+    add(headerLine);
+
+    backButton.setBoxWithBorderPosition(0, 0, 38, 38);
+    backButton.setBorderSize(2);
+    backButton.setBoxWithBorderColors(touchgfx::Color::getColorFromRGB(13, 31, 45), touchgfx::Color::getColorFromRGB(42, 77, 99), touchgfx::Color::getColorFromRGB(42, 77, 99), touchgfx::Color::getColorFromRGB(242, 193, 78));
+    backButton.setIconBitmaps(Bitmap(BITMAP_ICON_THEME_IMAGES_NAVIGATION_ARROW_BACK_30_30_F1F5F9_SVG_ID), Bitmap(BITMAP_ICON_THEME_IMAGES_NAVIGATION_ARROW_BACK_30_30_F2C14E_SVG_ID));
+    backButton.setIconXY(4, 4);
+    backButton.setAction(flexButtonCallback);
+    backButton.setPosition(6, 4, 38, 38);
+    add(backButton);
+
+    screen2Title.setPosition(48, 16, 144, 22);
+    screen2Title.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    screen2Title.setLinespacing(0);
+    screen2Title.setTypedText(touchgfx::TypedText(T___SINGLEUSE_C085));
+    add(screen2Title);
+
+    resetHsButton.setBoxWithBorderPosition(0, 0, 38, 38);
+    resetHsButton.setBorderSize(2);
+    resetHsButton.setBoxWithBorderColors(touchgfx::Color::getColorFromRGB(13, 31, 45), touchgfx::Color::getColorFromRGB(61, 31, 38), touchgfx::Color::getColorFromRGB(42, 77, 99), touchgfx::Color::getColorFromRGB(224, 108, 117));
+    resetHsButton.setIconBitmaps(Bitmap(BITMAP_ICON_THEME_IMAGES_NAVIGATION_REFRESH_30_30_F1F5F9_SVG_ID), Bitmap(BITMAP_ICON_THEME_IMAGES_NAVIGATION_REFRESH_30_30_E06C75_SVG_ID));
+    resetHsButton.setIconXY(4, 4);
+    resetHsButton.setAction(flexButtonCallback);
+    resetHsButton.setPosition(196, 4, 38, 38);
+    add(resetHsButton);
+
+    promptText.setPosition(12, 57, 216, 28);
+    promptText.setColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
+    promptText.setLinespacing(0);
+    promptText.setTypedText(touchgfx::TypedText(T_PROMPT_PRESS_B1));
+    add(promptText);
+
+    scale100.setPosition(6, 89, 30, 14);
+    scale100.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    scale100.setLinespacing(0);
+    scale100.setTypedText(touchgfx::TypedText(T___SINGLEUSE_HZ1C));
+    add(scale100);
+
+    scale80.setPosition(6, 129, 30, 14);
+    scale80.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    scale80.setLinespacing(0);
+    scale80.setTypedText(touchgfx::TypedText(T___SINGLEUSE_9FW8));
+    add(scale80);
+
+    scale40.setPosition(6, 209, 30, 14);
+    scale40.setColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
+    scale40.setLinespacing(0);
+    scale40.setTypedText(touchgfx::TypedText(T___SINGLEUSE_Y2KA));
+    add(scale40);
+
+    scale0.setPosition(6, 289, 30, 14);
+    scale0.setColor(touchgfx::Color::getColorFromRGB(148, 163, 184));
+    scale0.setLinespacing(0);
+    scale0.setTypedText(touchgfx::TypedText(T___SINGLEUSE_ZC42));
+    add(scale0);
+
+    tick100.setPosition(39, 96, 5, 2);
+    tick100.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    add(tick100);
+
+    tick80.setPosition(39, 136, 5, 2);
+    tick80.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    add(tick80);
+
+    tick40.setPosition(39, 216, 5, 2);
+    tick40.setColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
+    add(tick40);
+
+    tick0.setPosition(39, 295, 5, 1);
+    tick0.setColor(touchgfx::Color::getColorFromRGB(148, 163, 184));
+    add(tick0);
+
+    barTrackBg.setPosition(45, 94, 40, 204);
+    barTrackBg.setColor(touchgfx::Color::getColorFromRGB(9, 21, 32));
+    barTrackBg.setBorderColor(touchgfx::Color::getColorFromRGB(42, 77, 99));
+    barTrackBg.setBorderSize(2);
+    add(barTrackBg);
+
+    barContainer.setPosition(47, 96, 36, 200);
+    barFill.setPosition(0, 200, 36, 0);
+    barFill.setColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
     barContainer.add(barFill);
 
     add(barContainer);
 
-    statusText.setPosition(45, 83, 150, 30);
-    statusText.setColor(touchgfx::Color::getColorFromRGB(0, 0, 0));
+    hsCard.setPosition(98, 94, 132, 72);
+    hsCard.setColor(touchgfx::Color::getColorFromRGB(21, 46, 63));
+    hsCard.setBorderColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    hsCard.setBorderSize(2);
+    add(hsCard);
+
+    hsLabel.setPosition(102, 102, 124, 14);
+    hsLabel.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
+    hsLabel.setLinespacing(0);
+    hsLabel.setTypedText(touchgfx::TypedText(T___SINGLEUSE_0ZA3));
+    add(hsLabel);
+
+    highScoreText.setPosition(102, 120, 124, 34);
+    highScoreText.setColor(touchgfx::Color::getColorFromRGB(242, 196, 30));
+    highScoreText.setLinespacing(0);
+    highScoreText.setWildcard(touchgfx::TypedText(T___SINGLEUSE_ZU6X).getText());
+    highScoreText.setTypedText(touchgfx::TypedText(T_HIGHSCORE));
+    add(highScoreText);
+
+    scoreCard.setPosition(98, 178, 132, 120);
+    scoreCard.setColor(touchgfx::Color::getColorFromRGB(21, 46, 63));
+    scoreCard.setBorderColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
+    scoreCard.setBorderSize(2);
+    add(scoreCard);
+
+    scoreLabel.setPosition(102, 187, 124, 14);
+    scoreLabel.setColor(touchgfx::Color::getColorFromRGB(56, 189, 248));
+    scoreLabel.setLinespacing(0);
+    scoreLabel.setTypedText(touchgfx::TypedText(T___SINGLEUSE_ZGCK));
+    add(scoreLabel);
+
+    scoreText.setPosition(102, 205, 124, 38);
+    scoreText.setColor(touchgfx::Color::getColorFromRGB(241, 245, 249));
+    scoreText.setLinespacing(0);
+    scoreText.setWildcard(touchgfx::TypedText(T___SINGLEUSE_MA8U).getText());
+    scoreText.setTypedText(touchgfx::TypedText(T_SCORE));
+    add(scoreText);
+
+    scoreDivider.setPosition(114, 250, 100, 1);
+    scoreDivider.setColor(touchgfx::Color::getColorFromRGB(42, 77, 99));
+    add(scoreDivider);
+
+    statusText.setPosition(102, 262, 124, 28);
+    statusText.setColor(touchgfx::Color::getColorFromRGB(242, 193, 78));
     statusText.setLinespacing(0);
     statusText.setTypedText(touchgfx::TypedText(T_STATUS_EXCELLENT));
     add(statusText);
-
-    scoreText.setPosition(161, 201, 65, 30);
-    scoreText.setColor(touchgfx::Color::getColorFromRGB(0, 0, 0));
-    scoreText.setLinespacing(0);
-    Unicode::snprintf(scoreTextBuffer, SCORETEXT_SIZE, "%s", touchgfx::TypedText(T___SINGLEUSE_UZ1Z).getText());
-    scoreText.setWildcard(scoreTextBuffer);
-    scoreText.setTypedText(touchgfx::TypedText(T___SINGLEUSE_61ZK));
-    add(scoreText);
-
-    highScoreText.setPosition(161, 120, 65, 30);
-    highScoreText.setColor(touchgfx::Color::getColorFromRGB(0, 0, 0));
-    highScoreText.setLinespacing(0);
-    Unicode::snprintf(highScoreTextBuffer, HIGHSCORETEXT_SIZE, "%s", touchgfx::TypedText(T___SINGLEUSE_6YS4).getText());
-    highScoreText.setWildcard(highScoreTextBuffer);
-    highScoreText.setTypedText(touchgfx::TypedText(T___SINGLEUSE_4KJE));
-    add(highScoreText);
 }
 
 Screen2ViewBase::~Screen2ViewBase()
@@ -57,4 +165,22 @@ Screen2ViewBase::~Screen2ViewBase()
 void Screen2ViewBase::setupScreen()
 {
 
+}
+
+void Screen2ViewBase::flexButtonCallbackHandler(const touchgfx::AbstractButtonContainer& src)
+{
+    if (&src == &backButton)
+    {
+        //Interaction1
+        //When backButton clicked change screen to Screen1
+        //Go to Screen1 with no screen transition
+        application().gotoScreen1ScreenNoTransition();
+    }
+    if (&src == &resetHsButton)
+    {
+        //Interaction2
+        //When resetHsButton clicked call virtual function
+        //Call onResetHighScoreClicked
+        onResetHighScoreClicked();
+    }
 }

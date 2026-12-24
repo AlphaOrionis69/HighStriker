@@ -8,8 +8,10 @@
 #include <mvp/View.hpp>
 #include <gui/screen2_screen/Screen2Presenter.hpp>
 #include <touchgfx/widgets/Box.hpp>
-#include <touchgfx/containers/Container.hpp>
+#include <touchgfx/containers/buttons/Buttons.hpp>
 #include <touchgfx/widgets/TextArea.hpp>
+#include <touchgfx/widgets/BoxWithBorder.hpp>
+#include <touchgfx/containers/Container.hpp>
 #include <touchgfx/widgets/TextAreaWithWildcard.hpp>
 
 class Screen2ViewBase : public touchgfx::View<Screen2Presenter>
@@ -18,6 +20,14 @@ public:
     Screen2ViewBase();
     virtual ~Screen2ViewBase();
     virtual void setupScreen();
+
+    /*
+     * Virtual Action Handlers
+     */
+    virtual void onResetHighScoreClicked()
+    {
+        // Override and implement this function in Screen2
+    }
 
 protected:
     FrontendApplication& application() {
@@ -28,23 +38,44 @@ protected:
      * Member Declarations
      */
     touchgfx::Box __background;
-    touchgfx::Box bgScreen2;
+    touchgfx::Box bgBox;
+    touchgfx::Box headerBg;
+    touchgfx::Box headerLine;
+    touchgfx::IconButtonStyle< touchgfx::BoxWithBorderButtonStyle< touchgfx::ClickButtonTrigger >  >  backButton;
+    touchgfx::TextArea screen2Title;
+    touchgfx::IconButtonStyle< touchgfx::BoxWithBorderButtonStyle< touchgfx::ClickButtonTrigger >  >  resetHsButton;
+    touchgfx::TextArea promptText;
+    touchgfx::TextArea scale100;
+    touchgfx::TextArea scale80;
+    touchgfx::TextArea scale40;
+    touchgfx::TextArea scale0;
+    touchgfx::Box tick100;
+    touchgfx::Box tick80;
+    touchgfx::Box tick40;
+    touchgfx::Box tick0;
+    touchgfx::BoxWithBorder barTrackBg;
     touchgfx::Container barContainer;
-    touchgfx::Box barTrack;
     touchgfx::Box barFill;
-    touchgfx::TextArea statusText;
-    touchgfx::TextAreaWithOneWildcard scoreText;
+    touchgfx::BoxWithBorder hsCard;
+    touchgfx::TextArea hsLabel;
     touchgfx::TextAreaWithOneWildcard highScoreText;
-
-    /*
-     * Wildcard Buffers
-     */
-    static const uint16_t SCORETEXT_SIZE = 8;
-    touchgfx::Unicode::UnicodeChar scoreTextBuffer[SCORETEXT_SIZE];
-    static const uint16_t HIGHSCORETEXT_SIZE = 8;
-    touchgfx::Unicode::UnicodeChar highScoreTextBuffer[HIGHSCORETEXT_SIZE];
+    touchgfx::BoxWithBorder scoreCard;
+    touchgfx::TextArea scoreLabel;
+    touchgfx::TextAreaWithOneWildcard scoreText;
+    touchgfx::Box scoreDivider;
+    touchgfx::TextArea statusText;
 
 private:
+
+    /*
+     * Callback Declarations
+     */
+    touchgfx::Callback<Screen2ViewBase, const touchgfx::AbstractButtonContainer&> flexButtonCallback;
+
+    /*
+     * Callback Handler Declarations
+     */
+    void flexButtonCallbackHandler(const touchgfx::AbstractButtonContainer& src);
 
 };
 

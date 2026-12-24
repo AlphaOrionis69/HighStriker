@@ -8,7 +8,10 @@
 #include <mvp/View.hpp>
 #include <gui/screen1_screen/Screen1Presenter.hpp>
 #include <touchgfx/widgets/Box.hpp>
-#include <touchgfx/widgets/ButtonWithLabel.hpp>
+#include <touchgfx/widgets/TextArea.hpp>
+#include <touchgfx/containers/buttons/Buttons.hpp>
+#include <touchgfx/widgets/canvas/Shape.hpp>
+#include <touchgfx/widgets/canvas/PainterRGB565.hpp>
 
 class Screen1ViewBase : public touchgfx::View<Screen1Presenter>
 {
@@ -26,20 +29,33 @@ protected:
      * Member Declarations
      */
     touchgfx::Box __background;
-    touchgfx::Box bgScreen1;
-    touchgfx::ButtonWithLabel startButton;
+    touchgfx::Box bgBox;
+    touchgfx::Box topAccent;
+    touchgfx::TextArea titleHigh;
+    touchgfx::TextArea titleStriker;
+    touchgfx::Box titleLine;
+    touchgfx::BoxWithBorderButtonStyle< touchgfx::ClickButtonTrigger >  startButton;
+    touchgfx::Shape<3> playIcon;
+    touchgfx::PainterRGB565 playIconPainter;
+    touchgfx::TextArea tapHint;
 
 private:
 
     /*
+     * Canvas Buffer Size
+     */
+    static const uint32_t CANVAS_BUFFER_SIZE = 3600;
+    uint8_t canvasBuffer[CANVAS_BUFFER_SIZE];
+
+    /*
      * Callback Declarations
      */
-    touchgfx::Callback<Screen1ViewBase, const touchgfx::AbstractButton&> buttonCallback;
+    touchgfx::Callback<Screen1ViewBase, const touchgfx::AbstractButtonContainer&> flexButtonCallback;
 
     /*
      * Callback Handler Declarations
      */
-    void buttonCallbackHandler(const touchgfx::AbstractButton& src);
+    void flexButtonCallbackHandler(const touchgfx::AbstractButtonContainer& src);
 
 };
 

@@ -4,7 +4,26 @@
 
 FONT_TABLE_LOCATION_FLASH_PRAGMA
 KEEP extern const touchgfx::GlyphNode glyphs_arial_10_4bpp[] FONT_TABLE_LOCATION_FLASH_ATTRIBUTE = {
-    {     0, 0x003F,   5,   7,   7,   0,   6,   0,   0, 0x00 } // question
+    {     0, 0x0020,   0,   0,   0,   0,   3,   0,   0, 0x00 }, // space
+    {     0, 0x0030,   6,   7,   7,   0,   6,   0,   0, 0x00 }, // zero
+    {    21, 0x0031,   3,   7,   7,   1,   6,   0,   0, 0x00 }, // one
+    {    35, 0x0034,   6,   7,   7,   0,   6,   0,   0, 0x00 }, // four
+    {    56, 0x0038,   6,   7,   7,   0,   6,   0,   0, 0x00 }, // eight
+    {    77, 0x003F,   5,   7,   7,   0,   6,   0,   0, 0x00 }, // question
+    {    98, 0x0041,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // A
+    {   126, 0x0043,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // C
+    {   154, 0x0045,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // E
+    {   182, 0x0047,   8,   7,   7,   0,   8,   0,   0, 0x00 }, // G
+    {   210, 0x0048,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // H
+    {   238, 0x0049,   2,   7,   7,   0,   3,   0,   0, 0x00 }, // I
+    {   245, 0x004C,   6,   7,   7,   0,   6,   0,   0, 0x00 }, // L
+    {   266, 0x004F,   8,   7,   7,   0,   8,   0,   0, 0x00 }, // O
+    {   294, 0x0050,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // P
+    {   322, 0x0052,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // R
+    {   350, 0x0053,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // S
+    {   378, 0x0054,   6,   7,   7,   0,   6,   0,   0, 0x00 }, // T
+    {   399, 0x0055,   7,   7,   7,   0,   7,   0,   0, 0x00 }, // U
+    {   427, 0x0059,   7,   7,   7,   0,   7,   0,   0, 0x00 }  // Y
 };
 
 // arial_10_4bpp
@@ -117,6 +136,6 @@ touchgfx::GeneratedFont& getFont_arial_10_4bpp();
 
 touchgfx::GeneratedFont& getFont_arial_10_4bpp()
 {
-    static touchgfx::GeneratedFont arial_10_4bpp(glyphs_arial_10_4bpp, 1, 10, 10, 0, 0, 4, 1, 0, 0, unicodes_arial_10_4bpp, kerning_arial_10_4bpp, 63, 0, 0, &arial_contextualFormsTable);
+    static touchgfx::GeneratedFont arial_10_4bpp(glyphs_arial_10_4bpp, 20, 10, 10, 0, 0, 4, 1, 0, 0, unicodes_arial_10_4bpp, kerning_arial_10_4bpp, 63, 0, 0, &arial_contextualFormsTable);
     return arial_10_4bpp;
 }

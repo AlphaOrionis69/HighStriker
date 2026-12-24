@@ -6,25 +6,52 @@
   <Texts>
     <TextGroup Id="Group1" />
     <TextGroup Id="Unsorted">
-      <Text Id="__SingleUse_UZ1Z" Alignment="Left" TypographyId="Default">
+      <Text Id="__SingleUse_VGEL" Alignment="Center" TypographyId="Small">
+        <Translation Language="GB">TAP TO PLAY</Translation>
+      </Text>
+      <Text Id="__SingleUse_73FT" Alignment="Center" TypographyId="Heading28">
+        <Translation Language="GB">STRIKER</Translation>
+      </Text>
+      <Text Id="__SingleUse_BHVE" Alignment="Center" TypographyId="Heading28">
+        <Translation Language="GB">HIGH</Translation>
+      </Text>
+      <Text Id="__SingleUse_MA8U" Alignment="Center" TypographyId="Small">
         <Translation Language="GB">0</Translation>
       </Text>
-      <Text Id="__SingleUse_6YS4" Alignment="Left" TypographyId="Default">
+      <Text Id="__SingleUse_ZGCK" Alignment="Center" TypographyId="Small">
+        <Translation Language="GB">YOUR SCORE</Translation>
+      </Text>
+      <Text Id="__SingleUse_ZU6X" Alignment="Center" TypographyId="Heading24">
         <Translation Language="GB">0</Translation>
       </Text>
-      <Text Id="__SingleUse_61ZK" Alignment="Left" TypographyId="Default">
+      <Text Id="__SingleUse_0ZA3" Alignment="Center" TypographyId="Small">
+        <Translation Language="GB">HIGH SCORE</Translation>
+      </Text>
+      <Text Id="__SingleUse_ZC42" Alignment="Right" TypographyId="Small">
+        <Translation Language="GB">0</Translation>
+      </Text>
+      <Text Id="__SingleUse_Y2KA" Alignment="Right" TypographyId="Small">
+        <Translation Language="GB">40</Translation>
+      </Text>
+      <Text Id="__SingleUse_9FW8" Alignment="Right" TypographyId="Small">
+        <Translation Language="GB">80</Translation>
+      </Text>
+      <Text Id="__SingleUse_HZ1C" Alignment="Right" TypographyId="Small">
+        <Translation Language="GB">100</Translation>
+      </Text>
+      <Text Id="PROMPT_PRESS_B1" Alignment="Center" TypographyId="Heading18">
+        <Translation Language="GB">PRESS B1</Translation>
+      </Text>
+      <Text Id="__SingleUse_C085" Alignment="Center" TypographyId="Heading14">
+        <Translation Language="GB">HIGH STRIKER</Translation>
+      </Text>
+      <Text Id="HIGHSCORE" Alignment="Center" TypographyId="Heading24">
         <Translation Language="GB">&lt;value&gt;%</Translation>
       </Text>
-      <Text Id="__SingleUse_4KJE" Alignment="Left" TypographyId="Default">
+      <Text Id="SCORE" Alignment="Center" TypographyId="Heading24">
         <Translation Language="GB">&lt;value&gt;%</Translation>
       </Text>
-      <Text Id="HIGHSCORE" Alignment="Left" TypographyId="Default">
-        <Translation Language="GB">0</Translation>
-      </Text>
-      <Text Id="SCORE" Alignment="Left" TypographyId="Default">
-        <Translation Language="GB">0</Translation>
-      </Text>
-      <Text Id="STATUS_EXCELLENT" Alignment="Center" TypographyId="Default">
+      <Text Id="STATUS_EXCELLENT" Alignment="Center" TypographyId="Heading18">
         <Translation Language="GB">EXCELLENT</Translation>
       </Text>
       <Text Id="STATUS_GREAT" Alignment="Center" TypographyId="Default">
@@ -33,20 +60,14 @@
       <Text Id="STATUS_BAD" Alignment="Center" TypographyId="Default">
         <Translation Language="GB">BAD</Translation>
       </Text>
-      <Text Id="STATUS_SET" Alignment="Center" TypographyId="Default">
+      <Text Id="PROMPT_SET" Alignment="Center" TypographyId="Default">
         <Translation Language="GB">SET</Translation>
       </Text>
-      <Text Id="STATUS_GO" Alignment="Center" TypographyId="Default">
+      <Text Id="PROMPT_GO" Alignment="Center" TypographyId="Default">
         <Translation Language="GB">GO!</Translation>
       </Text>
-      <Text Id="STATUS_IDLE" Alignment="Center" TypographyId="Default">
-        <Translation Language="GB">PRESS B1</Translation>
-      </Text>
-      <Text Id="STATUS_READY" Alignment="Center" TypographyId="Default">
+      <Text Id="PROMPT_READY" Alignment="Center" TypographyId="Default">
         <Translation Language="GB">READY</Translation>
-      </Text>
-      <Text Id="__SingleUse_JHCL" Alignment="Center" TypographyId="Default">
-        <Translation Language="GB">START</Translation>
       </Text>
     </TextGroup>
   </Texts>
@@ -54,5 +75,9 @@
     <Typography Id="Default" Font="arial.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789%" />
     <Typography Id="Large" Font="arial.ttf" Size="40" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="Small" Font="arial.ttf" Size="10" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="Heading18" Font="arialbd.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="Heading14" Font="arialbd.ttf" Size="14" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="Heading24" Font="Arialbd.TTF" Size="24" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789%" />
+    <Typography Id="Heading28" Font="arialbd.ttf" Size="28" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
   </Typographies>
 </TextDatabase>
