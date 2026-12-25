@@ -27,8 +27,9 @@ extern "C" {
 /* Impulse/peak capture and linear score mapping parameters */
 #define HX711_PEAK_WINDOW_MS        200U
 #define HX711_LOCKOUT_MS            1000U
-#define HX711_SCORE_THRESHOLD_RAW   50000UL   /* Ignore deltas below 15000 raw counts */
-#define HX711_SCORE_FULL_SCALE_RAW  800000UL  /* Tunable full-scale raw delta for 20kg cell (100%) */
+#define HX711_SCORE_THRESHOLD_RAW   50000UL   /* Ignore deltas below 50000 raw counts */
+#define HX711_SCORE_FULL_SCALE_RAW  1000000UL  /* Tunable full-scale raw delta for 20kg cell (100%) */
+#define HX711_SCORE_LOG_CURVE       10.0f     /* Tunable logarithmic curvature (> 0.0f) */
 #define HX711_MAX_PERCENT           100U
 
 typedef struct

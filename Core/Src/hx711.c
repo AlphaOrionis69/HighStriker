@@ -1,5 +1,6 @@
 #include "hx711.h"
 #include "main.h"
+#include <math.h>
 
 typedef enum
 {
@@ -219,9 +220,13 @@ uint32_t HX711_ComputeAbsDelta(int32_t raw)
 bool HX711_MapDeltaToScore(uint32_t rawDelta, uint8_t *outPercent)
 {
   uint8_t percent;
+  float u;
+  float denom;
+  float scaled;
 
   if ((rawDelta < HX711_SCORE_THRESHOLD_RAW) ||
-      (HX711_SCORE_FULL_SCALE_RAW <= HX711_SCORE_THRESHOLD_RAW))
+      (HX711_SCORE_FULL_SCALE_RAW <= HX711_SCORE_THRESHOLD_RAW) ||
+      (HX711_SCORE_LOG_CURVE <= 0.0f))
   {
     if (outPercent != NULL)
     {
@@ -230,27 +235,22 @@ bool HX711_MapDeltaToScore(uint32_t rawDelta, uint8_t *outPercent)
     return false;
   }
 
-  if (rawDelta >= HX711_SCORE_FULL_SCALE_RAW)
+  u = (float)(rawDelta - HX711_SCORE_THRESHOLD_RAW) /
+      (float)(HX711_SCORE_FULL_SCALE_RAW - HX711_SCORE_THRESHOLD_RAW);
+  denom = logf(1.0f + HX711_SCORE_LOG_CURVE);
+  scaled = (float)HX711_MAX_PERCENT * (logf(1.0f + HX711_SCORE_LOG_CURVE * u) / denom);
+
+  if (scaled < 1.0f)
+  {
+    percent = 1U;
+  }
+  else if (scaled >= (float)HX711_MAX_PERCENT)
   {
     percent = HX711_MAX_PERCENT;
   }
   else
   {
-    uint64_t scaled = ((uint64_t)(rawDelta - HX711_SCORE_THRESHOLD_RAW) *
-                       (uint64_t)HX711_MAX_PERCENT) /
-                      (uint64_t)(HX711_SCORE_FULL_SCALE_RAW - HX711_SCORE_THRESHOLD_RAW);
-    if (scaled == 0U)
-    {
-      percent = 1U;
-    }
-    else if (scaled > HX711_MAX_PERCENT)
-    {
-      percent = HX711_MAX_PERCENT;
-    }
-    else
-    {
-      percent = (uint8_t)scaled;
-    }
+    percent = (uint8_t)scaled;
   }
 
   if (outPercent != NULL)
