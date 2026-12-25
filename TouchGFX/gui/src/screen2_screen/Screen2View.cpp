@@ -9,7 +9,11 @@ Screen2View::Screen2View()
       stateTicks(0U),
       animTicks(0U),
       currentPercent(0U),
-      targetPercent(0U)
+      targetPercent(0U),
+      pendingHighScoreSave(false),
+      pendingHighScoreReset(false),
+      pendingSaveScore(0U),
+      flashDeferTicks(0U)
 {
     scoreTextBuffer[0] = 0;
     highScoreTextBuffer[0] = 0;
@@ -27,6 +31,10 @@ void Screen2View::setupScreen()
     animTicks = 0U;
     currentPercent = 0U;
     targetPercent = 0U;
+    pendingHighScoreSave = false;
+    pendingHighScoreReset = false;
+    pendingSaveScore = 0U;
+    flashDeferTicks = 0U;
 
     updateBarPercent(0U);
     updateScoreText(0U);
@@ -37,6 +45,7 @@ void Screen2View::setupScreen()
 
 void Screen2View::tearDownScreen()
 {
+    flushPendingFlash();
     Screen2ViewBase::tearDownScreen();
 }
 
@@ -47,8 +56,11 @@ void Screen2View::handleTickEvent()
     switch (state)
     {
     case STATE_IDLE:
-    case STATE_GO:
     case STATE_RESULT:
+        servicePendingFlash();
+        break;
+
+    case STATE_GO:
         break;
 
     case STATE_READY:
@@ -89,16 +101,17 @@ void Screen2View::handleTickEvent()
             }
             if (currentPercent >= targetPercent)
             {
-                state = STATE_HOLD;
-                animTicks = 0U;
+                enterHoldState();
             }
         }
         break;
 
     case STATE_HOLD:
+        servicePendingFlash();
         animTicks++;
         if (animTicks >= BAR_HOLD_TICKS)
         {
+            flushPendingFlash();
             state = STATE_DECAY;
             animTicks = 0U;
         }
@@ -140,10 +153,12 @@ void Screen2View::onResetHighScoreClicked()
         return;
     }
 
-    if (presenter->resetHighScore())
-    {
-        updateHighScoreText(0U);
-    }
+    pendingHighScoreSave = false;
+    pendingSaveScore = 0U;
+
+    updateHighScoreText(0U);
+    pendingHighScoreReset = true;
+    flashDeferTicks = FLASH_DEFER_TICKS;
 }
 
 void Screen2View::onGameResetTurn()
@@ -152,6 +167,8 @@ void Screen2View::onGameResetTurn()
     {
         return;
     }
+
+    flushPendingFlash();
 
     targetPercent = 0U;
     currentPercent = 0U;
@@ -189,8 +206,7 @@ void Screen2View::onGameHit(uint8_t percent)
     if (targetPercent == 0U)
     {
         updateBarPercent(0U);
-        updateScoreText(0U);
-        state = STATE_HOLD;
+        enterHoldState();
     }
     else
     {
@@ -200,6 +216,10 @@ void Screen2View::onGameHit(uint8_t percent)
 
 void Screen2View::setHighScore(uint16_t score)
 {
+    if (pendingHighScoreSave || pendingHighScoreReset)
+    {
+        return;
+    }
     if (score > MAX_PERCENT)
     {
         score = MAX_PERCENT;
@@ -282,14 +302,12 @@ void Screen2View::updateHighScoreText(uint16_t score)
     highScoreText.invalidate();
 }
 
-void Screen2View::enterResultState()
+void Screen2View::enterHoldState()
 {
-    state = STATE_RESULT;
-    stateTicks = 0U;
+    state = STATE_HOLD;
     animTicks = 0U;
 
     updateScoreText(targetPercent);
-    setPromptText(T_PROMPT_PRESS_B1);
 
     if (targetPercent < SCORE_GREAT_THRESHOLD)
     {
@@ -304,8 +322,71 @@ void Screen2View::enterResultState()
         setStatusResult(T_STATUS_EXCELLENT, touchgfx::Color::getColorFromRGB(0xF2, 0xC1, 0x4E));
     }
 
-    if (presenter->commitHighScore(targetPercent))
+    if (targetPercent > presenter->getHighScore())
     {
         updateHighScoreText(targetPercent);
+        pendingHighScoreSave = true;
+        pendingHighScoreReset = false;
+        pendingSaveScore = targetPercent;
+        flashDeferTicks = FLASH_DEFER_TICKS;
     }
+}
+
+void Screen2View::servicePendingFlash()
+{
+    if (!pendingHighScoreReset && !pendingHighScoreSave)
+    {
+        return;
+    }
+
+    if (flashDeferTicks > 0U)
+    {
+        flashDeferTicks--;
+    }
+
+    if (flashDeferTicks == 0U)
+    {
+        flushPendingFlash();
+    }
+}
+
+void Screen2View::flushPendingFlash()
+{
+    if (!pendingHighScoreReset && !pendingHighScoreSave)
+    {
+        return;
+    }
+
+    const bool doReset = pendingHighScoreReset;
+    const uint16_t scoreToSave = pendingSaveScore;
+
+    pendingHighScoreReset = false;
+    pendingHighScoreSave = false;
+    pendingSaveScore = 0U;
+    flashDeferTicks = 0U;
+
+    bool ok = false;
+    if (doReset)
+    {
+        ok = presenter->resetHighScore();
+    }
+    else
+    {
+        ok = presenter->commitHighScore(scoreToSave);
+    }
+
+    if (!ok)
+    {
+        updateHighScoreText(presenter->getHighScore());
+    }
+}
+
+void Screen2View::enterResultState()
+{
+    state = STATE_RESULT;
+    stateTicks = 0U;
+    animTicks = 0U;
+
+    updateScoreText(targetPercent);
+    setPromptText(T_PROMPT_PRESS_B1);
 }

@@ -39,6 +39,7 @@ protected:
     static const uint16_t BAR_STEP_TICKS = 1U;
     static const uint8_t BAR_PERCENT_STEP = 3U;
     static const uint16_t BAR_HOLD_TICKS = 15U;
+    static const uint8_t FLASH_DEFER_TICKS = 2U;
     static const uint8_t MAX_PERCENT = 100U;
     static const uint8_t SCORE_GREAT_THRESHOLD = 40U;
     static const uint8_t SCORE_EXCELLENT_THRESHOLD = 80U;
@@ -52,6 +53,9 @@ protected:
     void updateBarPercent(uint8_t percent);
     void updateScoreText(uint16_t percent);
     void updateHighScoreText(uint16_t score);
+    void enterHoldState();
+    void servicePendingFlash();
+    void flushPendingFlash();
     void enterResultState();
 
     touchgfx::Unicode::UnicodeChar scoreTextBuffer[SCORE_BUFFER_SIZE];
@@ -62,6 +66,10 @@ protected:
     uint16_t animTicks;
     uint8_t currentPercent;
     uint8_t targetPercent;
+    bool pendingHighScoreSave;
+    bool pendingHighScoreReset;
+    uint16_t pendingSaveScore;
+    uint8_t flashDeferTicks;
 };
 
 #endif // SCREEN2VIEW_HPP

@@ -83,51 +83,44 @@
 ---
 
 ## Handoff Notes
-- **Last completed phase:** Phase 5.1 polish (1..100 score remap, remove `level`, high-score reset, separate `promptText`/`statusText`, percent-driven 200 px `barFill`)
-- **Files created/modified (Phase 5.1):**
-  - Modified `Core/Inc/hx711.h`
-  - Modified `Core/Src/hx711.c`
-  - Modified `Core/Inc/game_bridge.h`
-  - Modified `Core/Inc/game_task.h`
-  - Modified `Core/Src/game_task.c`
-  - Modified `TouchGFX/gui/include/gui/model/ModelListener.hpp`
-  - Modified `TouchGFX/gui/include/gui/model/Model.hpp`
-  - Modified `TouchGFX/gui/src/model/Model.cpp`
-  - Modified `TouchGFX/gui/include/gui/screen2_screen/Screen2Presenter.hpp`
-  - Modified `TouchGFX/gui/src/screen2_screen/Screen2Presenter.cpp`
-  - Modified `TouchGFX/gui/include/gui/screen2_screen/Screen2View.hpp`
-  - Modified `TouchGFX/gui/src/screen2_screen/Screen2View.cpp`
-  - Updated `REPLICATION_PLAN.md`
-- **`level` references removed/migrated:**
-  - `Core/Inc/game_task.h`: removed `GAME_FAKE_HIT_LEVEL`
-  - `Core/Inc/game_bridge.h`: replaced `uint8_t level; uint8_t reserved;` with `uint16_t reserved;` (`sizeof(GameEvent_t)` remains `8U`)
-  - `Core/Inc/hx711.h`: removed `HX711_MAX_LEVEL`, removed `HX711_HitResult_t.level`, removed `uint8_t *outLevel` param from `HX711_MapDeltaToScore()`
-  - `Core/Src/hx711.c`: removed `outLevel`/`level` calculation in `HX711_MapDeltaToScore()` and `HX711_CaptureStep()`
-  - `Core/Src/game_task.c`: removed `level` param from `GameTask_SendEvent()` and all 3 call sites (`GAME_EVT_RESET_TURN`, fake `GAME_EVT_HIT`, real `GAME_EVT_HIT`)
-  - `TouchGFX/gui/include/gui/model/ModelListener.hpp` & `TouchGFX/gui/src/model/Model.cpp`: `onGameHit(uint8_t percent, uint32_t rawPeak)`
-  - `TouchGFX/gui/include/gui/screen2_screen/Screen2Presenter.hpp` & `Screen2Presenter.cpp`: `onGameHit(uint8_t percent, uint32_t rawPeak)` -> `view.onGameHit(percent)`
-  - `TouchGFX/gui/include/gui/screen2_screen/Screen2View.hpp` & `Screen2View.cpp`: removed `MAX_LEVEL`, `currentLevel`, `targetLevel`, `hitPercent`, `updateBarLevel()`, `updateInterpolatedScore()`; migrated to `currentPercent`, `targetPercent`, `onGameHit(uint8_t percent)`, `updateBarPercent(uint8_t percent)`
-  - Verified `FlashStore` (`FLASH_STORE_MAX_SCORE = 100U`) and `Model::saveHighScoreIfHigher()` store/compare `percent` (`0..100`), never `level`
-  - Remaining grep hits for `level` in `Core/` and `TouchGFX/gui/` are only HAL/syscalls/gpio comments (`main.c`, `sysmem.c`, `syscalls.c`, `gpio.c`)
-- **Animation step/timing changes:**
-  - Switched from `±1 level` every `3` ticks (`0..10`, 30 ticks = 500 ms for 100% hit) to `±3%` (`BAR_PERCENT_STEP = 3U`) every `1` tick (`BAR_STEP_TICKS = 1U`) at 60 Hz (`ceil(100/3) = 34` ticks ≈ 567 ms rise, `BAR_HOLD_TICKS = 15U` ≈ 250 ms hold, 34 ticks ≈ 567 ms decay).
-  - Rising updates `scoreText` directly with `currentPercent` (clamped to `targetPercent`); decay clamps to `0U` and enters `STATE_RESULT`.
-- **High-score reset & UI polish notes:**
-  - Added `Model::resetHighScore()` (`#ifndef SIMULATOR` calls `FlashStore_SaveHighScore(0U)` directly; RAM cache resets to `0U` only on save success, always in `SIMULATOR`), `Screen2Presenter::resetHighScore()`, and `Screen2View::onResetHighScoreClicked()` (accepted only in `STATE_IDLE` or `STATE_RESULT`).
-  - Added local `scoreTextBuffer[8]` / `highScoreTextBuffer[8]` in `Screen2View` and bound via `setWildcard()` in `setupScreen()` because regenerated `Screen2ViewBase.hpp` omits designer wildcard buffers (`T_HIGHSCORE` / `T_SCORE` are `"<>%"`).
-  - Separated `promptText` (`T_PROMPT_PRESS_B1`, `T_PROMPT_READY`, `T_PROMPT_SET`, `T_PROMPT_GO`) and `statusText` (`T_STATUS_BAD` `#E06C75`, `T_STATUS_GREAT` `#38BDF8`, `T_STATUS_EXCELLENT` `#F2C14E`) strictly by state without calling `resizeToCurrentText()`, invalidating on text/visibility/color changes.
-  - Verified `Screen1Presenter::activate()` and `Screen2Presenter::deactivate()` still call `model->sendDisarm()`.
-  - Read-only check of `Screen1ViewBase.cpp`: `playIcon` (`touchgfx::Shape<3>`, non-touchable) is added after `startButton` (draws on top).
-- **Build command(s) & result:**
-  - `cmake --build --preset Debug` — **PASS** (exit 0, 45/45 steps, 0 warnings/errors; `SVGDatabase.cpp` + all 4 `image_icon_theme_images_navigation_*.svg.cpp` compiled & linked). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 88248 B / 192 KB (44.89%)`, `FLASH: 236372 B / 2 MB (11.27%)` (strictly `< 1920K`, Sector 23 free), `SDRAM: 450 KB / 8 MB (5.49%)`.
-  - `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"` — **PASS** (exit 0, 0 warnings/errors; `SVGDatabase.cpp` + all 4 `image_icon_theme_images_navigation_*.svg.cpp` compiled & linked into `TouchGFX/build/bin/simulator.out`).
+- **Last completed phase:** Phase 5.2a (Flash v2 append-only log, logarithmic HX711 mapping, `STATE_HOLD` peak update + 2-tick deferred Flash writes)
+- **Files modified (Phase 5.2a):**
+  - `Core/Inc/flash_store.h`
+  - `Core/Src/flash_store.c`
+  - `Core/Inc/hx711.h`
+  - `Core/Src/hx711.c`
+  - `TouchGFX/gui/include/gui/screen2_screen/Screen2View.hpp`
+  - `TouchGFX/gui/src/screen2_screen/Screen2View.cpp`
+  - `REPLICATION_PLAN.md`
+- **Flash v2 append-only log (`flash_store.h` / `flash_store.c`):**
+  - Public API (`FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`) and `FLASH_STORE_MAX_SCORE` (`100U`), `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`) preserved.
+  - Bumped `FLASH_STORE_MAGIC` from `0x48535431UL` to `0x48535432UL` (`"HST2"`) so legacy v1 slot 0 is never misread.
+  - 8 B/slot (`16,384` slots in Bank 2 Sector 23): `word0 = score | ((uint16_t)~score << 16)`, `word1 = FLASH_STORE_MAGIC` (commit marker written last for power-loss safety).
+  - `LoadHighScore()` scans until first fully erased slot (`0xFFFFFFFFUL, 0xFFFFFFFFUL`), skipping corrupt/partial/v1 slots and returning the last valid score (or `0U`).
+  - `SaveHighScore()` rejects `highScore > 100U`, erases Sector 23 only when `(!hasValid && !slot0Erased)` or sector is full (then writes slot 0), skips duplicate writes when `hasValid && lastValidScore == highScore` (and no erase needed), verifies both words by readback, and always locks Flash on every exit path.
+- **Logarithmic HX711 score mapping (`hx711.h` / `hx711.c`):**
+  - Preserved user's current `HX711_SCORE_THRESHOLD_RAW` (`50000UL`) and `HX711_SCORE_FULL_SCALE_RAW` (`800000UL`) exactly.
+  - Added `#define HX711_SCORE_LOG_CURVE 10.0f` and `#include <math.h>`.
+  - Replaced linear mapping in `HX711_MapDeltaToScore()` with single-precision `logf()` curve (`u = (rawDelta - thr) / (full - thr)`, `scaled = 100 * logf(1 + c * u) / logf(1 + c)`), clamped to `[1U, HX711_MAX_PERCENT]`; returns `false` (`*outPercent = 0U`) if below threshold, `full <= thr`, or `HX711_SCORE_LOG_CURVE <= 0.0f`.
+  - `HX711_CaptureStep()` and `HX711_MapDeltaToScore()` signatures unchanged; `logf()` linked cleanly without modifying protected CMake files.
+- **`STATE_HOLD` peak update & 2-tick deferred Flash writes (`Screen2View.hpp` / `Screen2View.cpp`):**
+  - Added `FLASH_DEFER_TICKS = 2U`, `pendingHighScoreSave`, `pendingHighScoreReset`, `pendingSaveScore`, `flashDeferTicks` (cleared in constructor and `setupScreen()`), and helpers `enterHoldState()`, `servicePendingFlash()`, `flushPendingFlash()`.
+  - `enterHoldState()` (entered from both `STATE_RISING` completion and `onGameHit(0U)`) updates `scoreText(targetPercent)`, shows colored `statusText` (`BAD`/`GREAT`/`EXCELLENT`) immediately while keeping `promptText` hidden until `STATE_RESULT`, and when `targetPercent > presenter->getHighScore()` updates `highScoreText` immediately and defers Flash save by `2` ticks.
+  - `handleTickEvent()` services pending Flash writes in `STATE_IDLE`, `STATE_RESULT`, and `STATE_HOLD`; defensively calls `flushPendingFlash()` before leaving `STATE_HOLD` for `STATE_DECAY`.
+  - `enterResultState()` updates `scoreText(targetPercent)` and shows `T_PROMPT_PRESS_B1` without hiding `statusText` or committing high score.
+  - `onResetHighScoreClicked()` (only in `STATE_IDLE`/`STATE_RESULT`) cancels any pending save, updates `highScoreText(0U)` immediately, and defers reset by `2` ticks.
+  - `flushPendingFlash()` reverts `highScoreText` to `presenter->getHighScore()` on commit/reset failure; also called in `onGameResetTurn()` (after state check) and `tearDownScreen()`.
+  - **Animation unchanged:** Still linear rising/decay (`BAR_STEP_TICKS = 1U`, `BAR_PERCENT_STEP = 3U`, `BAR_HOLD_TICKS = 15U`, `scoreText` held at `targetPercent` during `STATE_DECAY`). Non-linear animation is queued for **Phase 5.2b**.
+- **Build command(s) & result (Phase 5.2a):**
+  - `cmake --build --preset Debug` — **PASS** (exit 0, 10/10 steps, 0 warnings/errors). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 88248 B / 192 KB (44.89%)`, `FLASH: 237848 B / 2 MB (11.34%)`, `SDRAM: 450 KB / 8 MB (5.49%)`.
+  - `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"` — **PASS** (exit 0, 0 warnings/errors; linked `TouchGFX/build/bin/simulator.out`).
 - **Pending compiler errors:** None
-- **Key `#define` / constants (Phase 1–5.1):**
+- **Key `#define` / constants (Phase 1–5.2a):**
   - `game_bridge.h`: `GAME_TO_GUI_QUEUE_LEN` (`8U`), `GUI_TO_GAME_QUEUE_LEN` (`4U`), `GameEventType_t` (`GAME_EVT_HIT`, `GAME_EVT_RESET_TURN`, `GAME_EVT_HIGH_SCORE`), `GuiCommand_t` (`GUI_CMD_DISARM`, `GUI_CMD_ARM_GO`), `GameEvent_t` (8 bytes: `type`, `percent`, `uint16_t reserved`, `rawPeak`), `extern osMessageQueueId_t gameToGuiQueueHandle`, `extern osMessageQueueId_t guiToGameQueueHandle` (guarded by `#ifndef SIMULATOR`)
-  - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_MAGIC` (`0x48535431UL`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`
-  - `hx711.h` / `.c`: `HX711_GAIN_128_PULSES` (`1U`), `HX711_GAIN_32_PULSES` (`2U`), `HX711_GAIN_64_PULSES` (`3U`), `HX711_DEFAULT_GAIN_PULSES`, `HX711_SCK_PULSE_US` (`1U`), `HX711_RAW_SAT_POS` (`8388607L`), `HX711_RAW_SAT_NEG` (`-8388608L`), `HX711_TARE_SAMPLES` (`10U`), `HX711_PEAK_WINDOW_MS` (`200U`), `HX711_LOCKOUT_MS` (`1000U`), `HX711_SCORE_THRESHOLD_RAW` (`15000UL`), `HX711_SCORE_FULL_SCALE_RAW` (`250000UL`, tunable for 20kg cell), `HX711_MAX_PERCENT` (`100U`), `HX711_HitResult_t` (`rawPeak`, `percent`), `HX711_MapDeltaToScore(rawDelta, outPercent)` (maps valid deltas to `1..100%`)
+  - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_SLOT_SIZE` (`8UL`), `FLASH_STORE_SLOT_COUNT` (`16384UL`), `FLASH_STORE_MAGIC` (`0x48535432UL`, `"HST2"`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`
+  - `hx711.h` / `.c`: `HX711_GAIN_128_PULSES` (`1U`), `HX711_GAIN_32_PULSES` (`2U`), `HX711_GAIN_64_PULSES` (`3U`), `HX711_DEFAULT_GAIN_PULSES`, `HX711_SCK_PULSE_US` (`1U`), `HX711_RAW_SAT_POS` (`8388607L`), `HX711_RAW_SAT_NEG` (`-8388608L`), `HX711_TARE_SAMPLES` (`10U`), `HX711_PEAK_WINDOW_MS` (`200U`), `HX711_LOCKOUT_MS` (`1000U`), `HX711_SCORE_THRESHOLD_RAW` (`50000UL`), `HX711_SCORE_FULL_SCALE_RAW` (`800000UL`), `HX711_SCORE_LOG_CURVE` (`10.0f`), `HX711_MAX_PERCENT` (`100U`), `HX711_HitResult_t` (`rawPeak`, `percent`), `HX711_MapDeltaToScore(rawDelta, outPercent)` (log-mapped `1..100%`)
   - `game_task.h` / `.c`: `GAME_TASK_PERIOD_MS` (`10U`), `B1_DEBOUNCE_PRESS_MS` (`50U`), `B1_DEBOUNCE_RELEASE_MS` (`50U`), `GAME_FAKE_HIT_TEST` (`0`), `GAME_FAKE_HIT_DELAY_MS` (`300U`), `GAME_FAKE_HIT_PERCENT` (`85U`), `GAME_FAKE_HIT_RAW_PEAK` (`212500UL`), `GameTask_Init()`, `GameTask_Step()`, `B1_PollPressedEdge(uint32_t nowMs)`
-  - TouchGFX GUI (`ModelListener.hpp`, `Model.hpp`/`.cpp`, `Screen1Presenter.cpp`, `Screen2Presenter.hpp`/`.cpp`, `Screen2View.hpp`/`.cpp`): `Model::resetHighScore()`, `Screen2Presenter::resetHighScore()`, `Screen2View::onResetHighScoreClicked()`, `COUNTDOWN_STAGE_TICKS` (`60U`), `BAR_STEP_TICKS` (`1U`), `BAR_PERCENT_STEP` (`3U`), `BAR_HOLD_TICKS` (`15U`), `MAX_PERCENT` (`100U`), `SCORE_GREAT_THRESHOLD` (`40U`), `SCORE_EXCELLENT_THRESHOLD` (`80U`), `SCORE_BUFFER_SIZE` (`8U`), `HIGH_SCORE_BUFFER_SIZE` (`8U`), `barFill` = `2 px` per `1%` on `200 px` `barContainer` (`36 px` wide; `0%` → `0 px`, `1..100%` → `2..200 px`, `barContainer.invalidate()` on every update)
+  - TouchGFX GUI (`ModelListener.hpp`, `Model.hpp`/`.cpp`, `Screen1Presenter.cpp`, `Screen2Presenter.hpp`/`.cpp`, `Screen2View.hpp`/`.cpp`): `Model::resetHighScore()`, `Screen2Presenter::resetHighScore()`, `Screen2View::onResetHighScoreClicked()`, `COUNTDOWN_STAGE_TICKS` (`60U`), `BAR_STEP_TICKS` (`1U`), `BAR_PERCENT_STEP` (`3U`), `BAR_HOLD_TICKS` (`15U`), `FLASH_DEFER_TICKS` (`2U`), `MAX_PERCENT` (`100U`), `SCORE_GREAT_THRESHOLD` (`40U`), `SCORE_EXCELLENT_THRESHOLD` (`80U`), `SCORE_BUFFER_SIZE` (`8U`), `HIGH_SCORE_BUFFER_SIZE` (`8U`), `barFill` = `2 px` per `1%` on `200 px` `barContainer` (`36 px` wide; `0%` → `0 px`, `1..100%` → `2..200 px`, `barContainer.invalidate()` on every update)
 - **Firmware build command:** `cmake --build --preset Debug`
 - **Firmware artifact:** `build/Debug/Template.elf`
 - **Simulator build command:** `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"`
@@ -136,4 +129,4 @@
 - **CMake / Linker watch-outs:** Add new `Core/Src/*.c` files ONLY in root `CMakeLists.txt` (never `touchgfx_cmake.cmake`, which may be overwritten after regeneration). Active linker script is `STM32F429xx_FLASH.ld`. `STM32F429xx_FLASH.ld` customized: `No`.
 - **Linux simulator env note:** `build/linux/*.out` tools already have `+x`; `ruby-nokogiri`, `libsdl2-dev`, and `libsdl2-image-dev` are installed. Pass `user_cflags="-Wno-format-truncation"` (do not edit `Middlewares/` or `Makefile`).
 - **Key pins:** `HX711_DOUT` = `PD6`, `HX711_SCK` = `PD7`, `B1_BTN` = `PA0`
-- **Next phase:** Phase 5 (On-Board Integration & Final Tuning (Manual))
+- **Next phase:** Phase 5.2b (bar animation curve update — separate commit), then Phase 5 on-board manual verification
