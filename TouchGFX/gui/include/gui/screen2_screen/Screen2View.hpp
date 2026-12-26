@@ -37,7 +37,9 @@ protected:
 
     static const uint16_t COUNTDOWN_STAGE_TICKS = 60U;
     static const uint16_t BAR_STEP_TICKS = 1U;
-    static const uint8_t BAR_PERCENT_STEP = 3U;
+    static const uint8_t BAR_RISE_DIV = 8U;
+    static const uint8_t BAR_RISE_MAX_STEP = 6U;
+    static const uint8_t BAR_DECAY_STEP = 3U;
     static const uint16_t BAR_HOLD_TICKS = 15U;
     static const uint8_t FLASH_DEFER_TICKS = 2U;
     static const uint8_t MAX_PERCENT = 100U;

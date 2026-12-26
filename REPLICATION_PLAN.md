@@ -83,15 +83,16 @@
 ---
 
 ## Handoff Notes
-- **Last completed phase:** Phase 5.2a (Flash v2 append-only log, logarithmic HX711 mapping, `STATE_HOLD` peak update + 2-tick deferred Flash writes)
-- **Files modified (Phase 5.2a):**
-  - `Core/Inc/flash_store.h`
-  - `Core/Src/flash_store.c`
-  - `Core/Inc/hx711.h`
-  - `Core/Src/hx711.c`
+- **Last completed phase:** Phase 5.2b (integer ease-out rising bar animation in `Screen2View`, all Phase 5.2a behavior preserved)
+- **Files modified (Phase 5.2b):**
   - `TouchGFX/gui/include/gui/screen2_screen/Screen2View.hpp`
   - `TouchGFX/gui/src/screen2_screen/Screen2View.cpp`
   - `REPLICATION_PLAN.md`
+- **Bar animation ease-out curve (Phase 5.2b, `Screen2View.hpp` / `Screen2View.cpp`):**
+  - Replaced `BAR_PERCENT_STEP = 3U` with `BAR_RISE_DIV = 8U`, `BAR_RISE_MAX_STEP = 6U`, and `BAR_DECAY_STEP = 3U` (no references to `BAR_PERCENT_STEP` remain).
+  - In `handleTickEvent()` `STATE_RISING` (`currentPercent < targetPercent`), uses integer-only ease-out: `remaining = targetPercent - currentPercent`, `step = clamp(remaining / BAR_RISE_DIV, 1U, BAR_RISE_MAX_STEP)` also clamped `step <= remaining` to prevent overshoot; increments `currentPercent` by `step`, calls `updateBarPercent(currentPercent)` and `updateScoreText(currentPercent)`, and keeps `enterHoldState()` unchanged.
+  - In `STATE_DECAY`, decrements by `BAR_DECAY_STEP` (`3U`), keeps `scoreText` frozen, and keeps `enterResultState()` unchanged.
+  - Preserved all Phase 5.2a behavior (`STATE_HOLD` peak update, 2-tick deferred Flash writes, `BAR_STEP_TICKS = 1U`, `BAR_HOLD_TICKS = 15U`) and line endings (`Screen2View.hpp` CRLF, `Screen2View.cpp` LF).
 - **Flash v2 append-only log (`flash_store.h` / `flash_store.c`):**
   - Public API (`FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`) and `FLASH_STORE_MAX_SCORE` (`100U`), `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`) preserved.
   - Bumped `FLASH_STORE_MAGIC` from `0x48535431UL` to `0x48535432UL` (`"HST2"`) so legacy v1 slot 0 is never misread.
@@ -110,9 +111,9 @@
   - `enterResultState()` updates `scoreText(targetPercent)` and shows `T_PROMPT_PRESS_B1` without hiding `statusText` or committing high score.
   - `onResetHighScoreClicked()` (only in `STATE_IDLE`/`STATE_RESULT`) cancels any pending save, updates `highScoreText(0U)` immediately, and defers reset by `2` ticks.
   - `flushPendingFlash()` reverts `highScoreText` to `presenter->getHighScore()` on commit/reset failure; also called in `onGameResetTurn()` (after state check) and `tearDownScreen()`.
-  - **Animation unchanged:** Still linear rising/decay (`BAR_STEP_TICKS = 1U`, `BAR_PERCENT_STEP = 3U`, `BAR_HOLD_TICKS = 15U`, `scoreText` held at `targetPercent` during `STATE_DECAY`). Non-linear animation is queued for **Phase 5.2b**.
-- **Build command(s) & result (Phase 5.2a):**
-  - `cmake --build --preset Debug` — **PASS** (exit 0, 10/10 steps, 0 warnings/errors). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 88248 B / 192 KB (44.89%)`, `FLASH: 237848 B / 2 MB (11.34%)`, `SDRAM: 450 KB / 8 MB (5.49%)`.
+  - **Phase 5.2a baseline note:** Previously used linear rising/decay (`BAR_STEP_TICKS = 1U`, `BAR_PERCENT_STEP = 3U`, `BAR_HOLD_TICKS = 15U`, `scoreText` held at `targetPercent` during `STATE_DECAY`). Replaced in Phase 5.2b above.
+- **Build command(s) & result (Phase 5.2b):**
+  - `cmake --build --preset Debug` — **PASS** (exit 0, 13/13 steps, 0 warnings/errors). Memory: `CCMRAM: 0 B / 64 KB (0.00%)`, `RAM: 88248 B / 192 KB (44.89%)`, `FLASH: 237952 B / 2 MB (11.35%)`, `SDRAM: 450 KB / 8 MB (5.49%)`.
   - `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"` — **PASS** (exit 0, 0 warnings/errors; linked `TouchGFX/build/bin/simulator.out`).
 - **Pending compiler errors:** None
 - **Key `#define` / constants (Phase 1–5.2a):**
@@ -120,7 +121,7 @@
   - `flash_store.h` / `.c`: `FLASH_STORE_SECTOR_ADDR` (`0x081E0000UL`), `FLASH_STORE_SECTOR_SIZE` (`128UL * 1024UL`), `FLASH_STORE_SLOT_SIZE` (`8UL`), `FLASH_STORE_SLOT_COUNT` (`16384UL`), `FLASH_STORE_MAGIC` (`0x48535432UL`, `"HST2"`), `FLASH_STORE_MAX_SCORE` (`100U`), `FlashStore_LoadHighScore(void)`, `FlashStore_SaveHighScore(uint16_t highScore)`
   - `hx711.h` / `.c`: `HX711_GAIN_128_PULSES` (`1U`), `HX711_GAIN_32_PULSES` (`2U`), `HX711_GAIN_64_PULSES` (`3U`), `HX711_DEFAULT_GAIN_PULSES`, `HX711_SCK_PULSE_US` (`1U`), `HX711_RAW_SAT_POS` (`8388607L`), `HX711_RAW_SAT_NEG` (`-8388608L`), `HX711_TARE_SAMPLES` (`10U`), `HX711_PEAK_WINDOW_MS` (`200U`), `HX711_LOCKOUT_MS` (`1000U`), `HX711_SCORE_THRESHOLD_RAW` (`50000UL`), `HX711_SCORE_FULL_SCALE_RAW` (`800000UL`), `HX711_SCORE_LOG_CURVE` (`10.0f`), `HX711_MAX_PERCENT` (`100U`), `HX711_HitResult_t` (`rawPeak`, `percent`), `HX711_MapDeltaToScore(rawDelta, outPercent)` (log-mapped `1..100%`)
   - `game_task.h` / `.c`: `GAME_TASK_PERIOD_MS` (`10U`), `B1_DEBOUNCE_PRESS_MS` (`50U`), `B1_DEBOUNCE_RELEASE_MS` (`50U`), `GAME_FAKE_HIT_TEST` (`0`), `GAME_FAKE_HIT_DELAY_MS` (`300U`), `GAME_FAKE_HIT_PERCENT` (`85U`), `GAME_FAKE_HIT_RAW_PEAK` (`212500UL`), `GameTask_Init()`, `GameTask_Step()`, `B1_PollPressedEdge(uint32_t nowMs)`
-  - TouchGFX GUI (`ModelListener.hpp`, `Model.hpp`/`.cpp`, `Screen1Presenter.cpp`, `Screen2Presenter.hpp`/`.cpp`, `Screen2View.hpp`/`.cpp`): `Model::resetHighScore()`, `Screen2Presenter::resetHighScore()`, `Screen2View::onResetHighScoreClicked()`, `COUNTDOWN_STAGE_TICKS` (`60U`), `BAR_STEP_TICKS` (`1U`), `BAR_PERCENT_STEP` (`3U`), `BAR_HOLD_TICKS` (`15U`), `FLASH_DEFER_TICKS` (`2U`), `MAX_PERCENT` (`100U`), `SCORE_GREAT_THRESHOLD` (`40U`), `SCORE_EXCELLENT_THRESHOLD` (`80U`), `SCORE_BUFFER_SIZE` (`8U`), `HIGH_SCORE_BUFFER_SIZE` (`8U`), `barFill` = `2 px` per `1%` on `200 px` `barContainer` (`36 px` wide; `0%` → `0 px`, `1..100%` → `2..200 px`, `barContainer.invalidate()` on every update)
+  - TouchGFX GUI (`ModelListener.hpp`, `Model.hpp`/`.cpp`, `Screen1Presenter.cpp`, `Screen2Presenter.hpp`/`.cpp`, `Screen2View.hpp`/`.cpp`): `Model::resetHighScore()`, `Screen2Presenter::resetHighScore()`, `Screen2View::onResetHighScoreClicked()`, `COUNTDOWN_STAGE_TICKS` (`60U`), `BAR_STEP_TICKS` (`1U`), `BAR_RISE_DIV` (`8U`), `BAR_RISE_MAX_STEP` (`6U`), `BAR_DECAY_STEP` (`3U`), `BAR_HOLD_TICKS` (`15U`), `FLASH_DEFER_TICKS` (`2U`), `MAX_PERCENT` (`100U`), `SCORE_GREAT_THRESHOLD` (`40U`), `SCORE_EXCELLENT_THRESHOLD` (`80U`), `SCORE_BUFFER_SIZE` (`8U`), `HIGH_SCORE_BUFFER_SIZE` (`8U`), `barFill` = `2 px` per `1%` on `200 px` `barContainer` (`36 px` wide; `0%` → `0 px`, `1..100%` → `2..200 px`, `barContainer.invalidate()` on every update)
 - **Firmware build command:** `cmake --build --preset Debug`
 - **Firmware artifact:** `build/Debug/Template.elf`
 - **Simulator build command:** `make -C TouchGFX -f simulator/gcc/Makefile user_cflags="-Wno-format-truncation"`
@@ -129,4 +130,4 @@
 - **CMake / Linker watch-outs:** Add new `Core/Src/*.c` files ONLY in root `CMakeLists.txt` (never `touchgfx_cmake.cmake`, which may be overwritten after regeneration). Active linker script is `STM32F429xx_FLASH.ld`. `STM32F429xx_FLASH.ld` customized: `No`.
 - **Linux simulator env note:** `build/linux/*.out` tools already have `+x`; `ruby-nokogiri`, `libsdl2-dev`, and `libsdl2-image-dev` are installed. Pass `user_cflags="-Wno-format-truncation"` (do not edit `Middlewares/` or `Makefile`).
 - **Key pins:** `HX711_DOUT` = `PD6`, `HX711_SCK` = `PD7`, `B1_BTN` = `PA0`
-- **Next phase:** Phase 5.2b (bar animation curve update — separate commit), then Phase 5 on-board manual verification
+- **Next phase:** Phase 5 on-board manual verification

@@ -94,8 +94,20 @@ void Screen2View::handleTickEvent()
             if (currentPercent < targetPercent)
             {
                 const uint8_t remaining = static_cast<uint8_t>(targetPercent - currentPercent);
-                currentPercent = static_cast<uint8_t>(
-                    currentPercent + ((remaining < BAR_PERCENT_STEP) ? remaining : BAR_PERCENT_STEP));
+                uint8_t step = static_cast<uint8_t>(remaining / BAR_RISE_DIV);
+                if (step < 1U)
+                {
+                    step = 1U;
+                }
+                else if (step > BAR_RISE_MAX_STEP)
+                {
+                    step = BAR_RISE_MAX_STEP;
+                }
+                if (step > remaining)
+                {
+                    step = remaining;
+                }
+                currentPercent = static_cast<uint8_t>(currentPercent + step);
                 updateBarPercent(currentPercent);
                 updateScoreText(currentPercent);
             }
@@ -124,8 +136,8 @@ void Screen2View::handleTickEvent()
             animTicks = 0U;
             if (currentPercent > 0U)
             {
-                currentPercent = (currentPercent > BAR_PERCENT_STEP)
-                                     ? static_cast<uint8_t>(currentPercent - BAR_PERCENT_STEP)
+                currentPercent = (currentPercent > BAR_DECAY_STEP)
+                                     ? static_cast<uint8_t>(currentPercent - BAR_DECAY_STEP)
                                      : 0U;
                 updateBarPercent(currentPercent);
             }
